@@ -1,7 +1,13 @@
 {
   "onlineLoaded": true,
   "serviceWorkerActive": true,
-  "loggedIn": false,
-  "pass": false,
-  "error": "Login (online) fehlgeschlagen - Voraussetzung für den Offline-Test nicht erfüllt."
+  "loggedIn": true,
+  "offlineReloadCompleted": true,
+  "titleAfterOffline": "Zeiterfassung",
+  "hasVisibleContent": true,
+  "appRootRendered": true,
+  "headerVisible": true,
+  "pageErrors": [],
+  "timestamp": "2026-12-04T14:21:50.234Z",
+  "pass": true
 }
