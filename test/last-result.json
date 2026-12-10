@@ -10,24 +10,24 @@
   "receiptUploaded": true,
   "fieldsSurvivedReceiptUpload": true,
   "immediateAfterSave": {
-    "beschreibung": "E2E-Test 2026-12-09T20:03:24.221Z",
+    "beschreibung": "E2E-Test 2026-12-10T21:59:38.170Z",
     "km": "120"
   },
   "directReadRightAfterSave": {
     "found": true,
-    "beschreibung": "E2E-Test 2026-12-09T20:03:24.221Z",
+    "beschreibung": "E2E-Test 2026-12-10T21:59:38.170Z",
     "km": "120"
   },
-  "monthLabelBeforeReload": "Dezember 2037\n31 Tage",
-  "monthLabelAfterReload": "Dezember 2037\n31 Tage",
+  "monthLabelBeforeReload": "Dezember 2033\n31 Tage",
+  "monthLabelAfterReload": "Dezember 2033\n31 Tage",
   "sameMonthAfterReload": true,
   "directReadAfterReload": {
     "found": true,
-    "beschreibung": "E2E-Test 2026-12-09T20:03:24.221Z",
+    "beschreibung": "E2E-Test 2026-12-10T21:59:38.170Z",
     "km": "120"
   },
   "persistedValues": {
-    "beschreibung": "E2E-Test 2026-12-09T20:03:24.221Z",
+    "beschreibung": "E2E-Test 2026-12-10T21:59:38.170Z",
     "start": "08:00",
     "ende": "17:00",
     "pause": "30",
@@ -40,8 +40,8 @@
     "reiseart": "Abwesenheitstag (>8h)"
   },
   "allFieldsPersisted": true,
-  "receiptPersisted": false,
-  "receiptOpenedWithoutError": false,
+  "receiptPersisted": true,
+  "receiptOpenedWithoutError": true,
   "receiptDeleted": true,
   "exportShowsEntry": true,
   "exportDownloadTriggered": true,
@@ -54,18 +54,14 @@
   "restoreTransportActual": "25,50",
   "restoreReceiptPresent": true,
   "restoreReceiptOpenedWithoutError": true,
-  "debugPanelStart": "Speicher-Modus: Appwrite Cloud-Sync (aktiv)\nURL: https://codingwatzz.github.io/timesync/?cachebust=1796846551005\nUser-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/130.0.6723.31 Safari/537.36\n\n[20:02:34] Verbinde mit https://fra.cloud.appwrite.io/v1 (Projekt 6a92d8e0002e9b585e39)…\n[20:02:34] Verbindungstest OK: Datenbank/Tabelle erreichbar (404 = Testzeile existiert nicht, das ist normal).\n[20:02:34] Speicher-Modus: Appwrite Cloud-Sync (aktiv)",
-  "debugPanelEnd": "Speicher-Modus: Appwrite Cloud-Sync (aktiv)\nURL: https://codingwatzz.github.io/timesync/?cachebust=1796846551005\nUser-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/130.0.6723.31 Safari/537.36\n\n[20:03:29] Verbinde mit https://fra.cloud.appwrite.io/v1 (Projekt 6a92d8e0002e9b585e39)…\n[20:03:29] Verbindungstest OK: Datenbank/Tabelle erreichbar (404 = Testzeile existiert nicht, das ist normal).\n[20:03:29] Speicher-Modus: Appwrite Cloud-Sync (aktiv)",
+  "debugPanelStart": "Speicher-Modus: Appwrite Cloud-Sync (aktiv)\nURL: https://codingwatzz.github.io/timesync/?cachebust=1796939936487\nUser-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/130.0.6723.31 Safari/537.36\n\n[21:59:01] Verbinde mit https://fra.cloud.appwrite.io/v1 (Projekt 6a92d8e0002e9b585e39)…\n[21:59:02] Verbindungstest OK: Datenbank/Tabelle erreichbar (404 = Testzeile existiert nicht, das ist normal).\n[21:59:02] Speicher-Modus: Appwrite Cloud-Sync (aktiv)",
+  "debugPanelEnd": "Speicher-Modus: Appwrite Cloud-Sync (aktiv)\nURL: https://codingwatzz.github.io/timesync/?cachebust=1796939936487\nUser-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/130.0.6723.31 Safari/537.36\n\n[21:59:54] Verbinde mit https://fra.cloud.appwrite.io/v1 (Projekt 6a92d8e0002e9b585e39)…\n[21:59:54] Verbindungstest OK: Datenbank/Tabelle erreichbar (404 = Testzeile existiert nicht, das ist normal).\n[21:59:54] Speicher-Modus: Appwrite Cloud-Sync (aktiv)",
   "consoleErrors": [
-    "Failed to load resource: the server responded with a status of 401 ()",
     "Failed to load resource: the server responded with a status of 401 ()"
   ],
   "pageErrors": [],
-  "timestamp": "2026-12-09T20:05:06.100Z",
+  "timestamp": "2026-12-10T22:01:16.805Z",
   "reiseartWarningVisibleAfterOk": true,
-  "pass": false,
-  "failedChecks": [
-    "receiptPersisted",
-    "receiptOpenedWithoutError"
-  ]
+  "pass": true,
+  "failedChecks": []
 }
