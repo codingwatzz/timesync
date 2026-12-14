@@ -9,9 +9,17 @@ import { dateKey } from './holidays';
 import { emptyEntry, arbeitszeitMinuten } from './entry';
 import { daysInMonth, pad } from './formatters';
 
-// 6:24h - gilt nur an echten Arbeitstagen (Typ 'A'). Wochenende, Feiertag, Urlaub, Krank und
-// Gleitfrei fließen NICHT ins SOLL ein (Nutzerentscheidung 04.09.2026: "Nur echte Arbeitstage").
+// 6:24h je Arbeitstag (Typ 'A') und je Gleitfrei-Tag (Typ 'G'). Wochenende, Feiertag, Urlaub
+// und Krank fließen NICHT ins SOLL ein.
+// Gleitfrei: bis 14.12.2026 Soll 0 (Entscheidung 04.09.2026). Seit 14.12.2026 Soll 6:24 h bei
+// Ist 0, weil Gleitfrei laut Nutzer Abbau eigener Überstunden ist - ein Gleittag muss die
+// Mehrarbeit also senken. Gilt einheitlich für Monats-Export UND Mehrarbeit-Auswertung.
 export const SOLL_MINUTEN_PRO_ARBEITSTAG = 6 * 60 + 24;
+
+/** Soll-Minuten eines Tages nach Tagestyp - einzige Stelle, an der diese Regel steht. */
+export function sollMinutenFuerTyp(typ: Wochentyp): number {
+  return typ === 'A' || typ === 'G' ? SOLL_MINUTEN_PRO_ARBEITSTAG : 0;
+}
 
 export type ArbeitszeitZeile =
   | {
@@ -72,7 +80,7 @@ export function berechneArbeitszeit(
     if (grenze && datum > grenze) break; // ab hier: Zukunft, nicht einrechnen
     const e = entries[dateKey(year, month, d)] ?? emptyEntry(year, month, d);
     const ist = arbeitszeitMinuten(e);
-    const soll = e.typ === 'A' ? SOLL_MINUTEN_PRO_ARBEITSTAG : 0;
+    const soll = sollMinutenFuerTyp(e.typ);
     const extra = ist - soll;
 
     const woche = montagDerWoche(datum);

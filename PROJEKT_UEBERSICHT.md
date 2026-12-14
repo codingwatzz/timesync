@@ -248,6 +248,8 @@ Tage) → "Export herunterladen (.zip)" liefert **vier Dateien**:
 1. `_Spesenabrechnung-Raoul.xlsx` – XML-Patching der Vorlage
 2. `_Belege-Spesenabrechnung-Raoul.pdf` – alle Belege zusammengeführt
 3. `_Arbeitszeiten-Raoul.xlsx` – IST/SOLL/EXTRA, Wochensummen, Homeoffice-Quote
+   (SOLL 6:24 h je Arbeitstag UND je Gleitfrei-Tag seit 14.12.2026 - Gleitfrei = Überstundenabbau;
+   Regel zentral in `core/arbeitszeit.ts::sollMinutenFuerTyp`, gilt auch für die Mehrarbeit-Auswertung)
 4. `_Rohdaten-Backup.json` – alle Einträge + Beleg-Dateien als Base64
 
 Alle vier Bausteine einzeln unit-getestet; `zipExport.ts` fügt nur zusammen.
@@ -279,8 +281,8 @@ vertraglich vereinbart gearbeitet wurde - nicht "Soll erfüllt?".
   dieses Jahr) oder freie Von/Bis-Wahl. Schnellwahlen immer in ganzen, abgeschlossenen
   Kalenderwochen: Monate nach Donnerstag-Regel (Woche gehört zum Monat ihres Donnerstags),
   "Dieses Jahr" ab Montag KW 1. Eigener Zeitraum endet spätestens gestern. Max. 2 Jahre.
-- GLEITFREI = Abbau eigener Überstunden (Nutzer 14.12.2026): in dieser Auswertung Soll 6:24 h,
-  Ist 0 -> senkt die Mehrarbeit. WEICHT BEWUSST vom Arbeitszeiten-Export ab (dort Soll 0).
+- GLEITFREI = Abbau eigener Überstunden (Nutzer 14.12.2026): Soll 6:24 h, Ist 0 -> senkt die
+  Mehrarbeit. Gleiche Regel im Arbeitszeiten-Export (`sollMinutenFuerTyp`).
 - Pausen: es zählt nur die eingetragene Pause, keine gesetzliche Mindestpause (Nutzerwunsch,
   keine Pause eingetragen = keine gemacht). Tage > 10 h bleiben unverändert.
 - Arbeitstage (Typ A) mit 0 h: großer roter Hinweis oben mit allen Daten; PNG-Download erst

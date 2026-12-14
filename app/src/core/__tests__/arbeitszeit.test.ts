@@ -19,18 +19,26 @@ describe('berechneArbeitszeit', () => {
     }
   });
 
-  it('rechnet Wochenende/Feiertag/Urlaub/Krank/Gleitfrei mit SOLL=0', () => {
+  it('rechnet Wochenende/Feiertag/Urlaub/Krank mit SOLL=0', () => {
     const entries: Record<string, TagesEintrag> = {
       '2026-08-15': eintrag({ typ: 'W' }), // Samstag
       '2026-08-18': eintrag({ typ: 'U' }),
       '2026-08-19': eintrag({ typ: 'K' }),
-      '2026-08-20': eintrag({ typ: 'G' }),
     };
     const b = berechneArbeitszeit(2026, 8, entries);
-    for (const key of [18, 19, 20]) {
+    for (const key of [18, 19]) {
       const tag = b.zeilen.find((z) => z.art === 'tag' && z.datum.getDate() === key);
       expect(tag?.art === 'tag' && tag.soll).toBe(0);
     }
+  });
+
+  it('rechnet Gleitfrei als Überstundenabbau: SOLL 6:24, EXTRA −6:24 (seit 14.12.2026)', () => {
+    const entries: Record<string, TagesEintrag> = { '2026-08-20': eintrag({ typ: 'G' }) };
+    const b = berechneArbeitszeit(2026, 8, entries);
+    const tag = b.zeilen.find((z) => z.art === 'tag' && z.datum.getDate() === 20);
+    expect(tag?.art === 'tag' && tag.soll).toBe(SOLL_MINUTEN_PRO_ARBEITSTAG);
+    expect(tag?.art === 'tag' && tag.extra).toBe(-SOLL_MINUTEN_PRO_ARBEITSTAG);
+    expect(b.arbeitstageGesamt).toBe(21 - 1); // Gleittag ist kein Arbeitstag (Zählung unverändert)
   });
 
   it('blendet Wochenendtage ohne Arbeitszeit aus, zählt sie aber in den Summen mit', () => {

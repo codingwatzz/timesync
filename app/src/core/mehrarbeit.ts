@@ -7,13 +7,12 @@
 // Gleitfrei-Tag (Typ 'G') - Gleitfrei ist laut Nutzer (14.12.2026) Abbau eigener Überstunden,
 // muss die Mehrarbeit also um 6:24 h senken (Soll 6:24, Ist 0). Wochenende, Feiertag, Urlaub
 // und Krank haben Soll 0.
-// ACHTUNG: weicht damit bewusst von der Arbeitszeiten-Übersicht im Monats-Export ab
-// (core/arbeitszeit.ts, dort Gleitfrei = Soll 0, vom Nutzer am 04.09.2026 abgenommen).
+// Regel steht zentral in core/arbeitszeit.ts::sollMinutenFuerTyp (gleich im Monats-Export).
 
 import type { TagesEintrag } from './types';
 import { dateKey } from './holidays';
 import { emptyEntry, arbeitszeitMinuten, fehltArbeitszeit } from './entry';
-import { SOLL_MINUTEN_PRO_ARBEITSTAG } from './arbeitszeit';
+import { SOLL_MINUTEN_PRO_ARBEITSTAG, sollMinutenFuerTyp } from './arbeitszeit';
 import { pad } from './formatters';
 
 export type ZeitraumPreset =
@@ -286,7 +285,7 @@ export function berechneMehrarbeit(
     const gespeichert = entries[key];
     const e = gespeichert ?? emptyEntry(d.getFullYear(), d.getMonth() + 1, d.getDate());
     const ist = arbeitszeitMinuten(e);
-    const soll = e.typ === 'A' || e.typ === 'G' ? SOLL_MINUTEN_PRO_ARBEITSTAG : 0;
+    const soll = sollMinutenFuerTyp(e.typ);
     if (e.typ === 'G') gleittage++;
     if (e.typ === 'A') arbeitstage++;
     if (fehltArbeitszeit(gespeichert, e.typ)) tageOhneZeit.push(key);
