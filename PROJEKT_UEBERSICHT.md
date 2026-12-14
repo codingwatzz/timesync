@@ -1,10 +1,16 @@
 # Projekt: Zeiterfassung & Spesenabrechnung
 
-**🎉 Version 01 – 08.09.2026, offiziell eingefroren (Git-Tag `v0.1.0`).** Release-Audit
-bestanden (siehe Kapitel "V01 Release-Audit" unten). Alle Fakten direkt am frischen
-Repo/System verifiziert (npm run verify lokal: 296 Tests grün, `tsc --strict`: 0 Fehler,
-mehrere echte E2E-Läufe: `pass: true, failedChecks: []`). Diese Datei ist die Quelle der
-Wahrheit – nicht der Chatverlauf.
+**Stand: 14.12.2026.** V01 (08.09.2026, Git-Tag `v0.1.0`) plus großes Update vom 14.12.2026:
+Mehrarbeit-Auswertung inkl. PNG fürs Personalgespräch, Homeoffice/extern-Statistik,
+Gleitfrei = Überstundenabbau (auch im Export), Belege per Android-"Teilen" empfangen,
+Belegerkennung aus PDF-Text ohne KI (DB/Hotel), "Beleg hinzufügen"-Knopf, UI-Feinschliff
+(Tagestypen ausgeschrieben, Kontrast, PWA-Farben), neues App-Symbol. `npm run verify`:
+380 Tests grün, `tsc --strict` 0 Fehler. Diese Datei ist die Quelle der Wahrheit – nicht der
+Chatverlauf.
+
+**Seit 14.12.2026 kein Personal Access Token mehr nötig:** Claude arbeitet über die
+GitHub-Verbindung von claude.ai (add_repo mit push-Zugriff). Nur falls die fehlt: nach PAT
+fragen (CLAUDE_CHECKLIST.md Abschnitt 0).
 
 ## Ziel
 
@@ -17,12 +23,18 @@ inkl. Beleg-Zuordnung zu Reisen/Terminen und Unterstützung der Reisekostenabrec
 
 ## Für Claude: erster Schritt im nächsten Thread
 
-**V01 ist fertig und eingefroren - kein aktiver Entwicklungsauftrag mehr.** Der Nutzer
-sammelt neue Ideen/Wünsche ab jetzt zunächst nur in "V02-Backlog" (siehe unten), um sie
-irgendwann gebündelt anzugehen - nicht sofort einzeln umsetzen, außer er sagt das explizit.
-Erster Schritt trotzdem: `CLAUDE_CHECKLIST.md` Abschnitt 0 (GitHub-Token-Status prüfen -
-zwei Tokens vom 06./07.09.2026 sollten laut Ankündigung "Ende der Woche" rotiert worden
-sein, kurz nachfragen falls relevant).
+Kein offener Entwicklungsauftrag. Neue Wünsche setzt der Nutzer inzwischen direkt um lassen
+(14.12.2026 so gehandhabt); größere Ideen weiter im "V02-Backlog" sammeln. Erster Schritt:
+`CLAUDE_CHECKLIST.md` lesen, Repo per GitHub-Verbindung anbinden, `npm run verify`.
+
+**Zuletzt offen (14.12.2026, vom Nutzer noch nicht beauftragt):**
+- Monatsliste: Dauer als "8:00 h" statt "08:00" (wirkt wie Uhrzeit).
+- Kopfzeile der Monatsansicht: Kachel "Mehrarbeit des Monats".
+- Tagesansicht: ein Knopf "Fertig" statt "Schließen/Speichern" (Auto-Save existiert).
+- `DetailSheet.tsx` (738 Zeilen) aufteilen; Appwrite-SDK 26 -> 30 - beides in einem eigenen,
+  frischen Thread.
+- Nach dem 14.12. vom Nutzer zu prüfen: App neu installiert? Teilen aus Acrobat/DB-App
+  funktioniert auf dem echten Android-Gerät? (nur im Browser simuliert getestet)
 
 ## V01 Release-Audit (08.09.2026) – Ergebnis
 
@@ -327,7 +339,8 @@ für einen vollständigen Restore braucht es die Export-Datei jedes einzelnen Mo
 
 ## Testing
 
-- **296 Unit-Tests** (Vitest) - `tsc --strict`: 0 Fehler. `cd app && npm run
+- **380 Unit-Tests** (Vitest, Stand 14.12.2026) - `tsc --strict`: 0 Fehler. Funktionstests der
+  optionalen KI-Funktion: `node --test functions/beleg-erkennung/test/funktion.test.js`. `cd app && npm run
   test`. `npm run verify` bündelt Test+Lint+Build – IMMER vor einem Push, der einen
   Live-Zyklus auslöst.
 - **E2E-Test** (Playwright, GitHub Actions) – nur täglich 06:00 UTC oder manuell per
