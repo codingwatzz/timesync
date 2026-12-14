@@ -1,0 +1,64 @@
+name: Deploy Belegerkennung (Appwrite Function)
+
+# Richtet die Appwrite Function "beleg-erkennung" ein bzw. aktualisiert sie (KI-Auslesen von
+# Belegen, Nutzerwunsch 14.12.2026). Benötigt zwei Repository-Secrets (Settings -> Secrets and
+# variables -> Actions):
+#   APPWRITE_API_KEY   Appwrite-API-Schlüssel mit Scopes functions.read + functions.write
+#   ANTHROPIC_API_KEY  Anthropic-API-Schlüssel (wird in Appwrite als GEHEIME Variable abgelegt)
+# Ohne die Secrets wird nur getestet, nicht deployed.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'functions/**'
+      - '.github/workflows/deploy-beleg-erkennung.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: beleg-erkennung
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Tests der Funktion
+        run: node --test functions/beleg-erkennung/test/funktion.test.js
+
+      - name: Secrets vorhanden?
+        id: secrets
+        env:
+          APPWRITE_API_KEY: ${{ secrets.APPWRITE_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$APPWRITE_API_KEY" ] || [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::warning::APPWRITE_API_KEY und/oder ANTHROPIC_API_KEY fehlen als Repository-Secret - Deployment übersprungen."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Code packen
+        if: steps.secrets.outputs.ok == 'true'
+        run: tar -czf "$RUNNER_TEMP/beleg-erkennung.tar.gz" -C functions/beleg-erkennung --exclude=test package.json src
+
+      - name: Deployment
+        if: steps.secrets.outputs.ok == 'true'
+        env:
+          APPWRITE_API_KEY: ${{ secrets.APPWRITE_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CODE_ARCHIV: ${{ runner.temp }}/beleg-erkennung.tar.gz
+        run: |
+          cd functions
+          npm install --no-save --no-audit --no-fund node-appwrite@33
+          node deploy.mjs

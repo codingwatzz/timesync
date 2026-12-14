@@ -5,14 +5,8 @@ import App from './App.tsx'
 import { AuthGate } from './components/AuthGate.tsx'
 import { createAuthClient } from './store/appwriteAuth.ts'
 import { registerServiceWorker } from './lib/serviceWorker'
+import { APPWRITE_CONFIG } from './appwriteConfig'
 
-const APPWRITE_CONFIG = {
-  endpoint: 'https://fra.cloud.appwrite.io/v1',
-  projectId: '6a92d8e0002e9b585e39',
-  databaseId: '6a92dad20003b47b4a19',
-  tableId: 'key-value',
-  bucketId: '6a92dd0f003962ea7128',
-}
 
 const account = createAuthClient(APPWRITE_CONFIG)
 

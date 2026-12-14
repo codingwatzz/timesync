@@ -16,6 +16,9 @@ export interface GeteilteDatei {
   /** Schlüssel im Cache (zum Löschen nach erfolgreicher Zuordnung). */
   schluessel: string;
   datei: File;
+  /** true = per "Teilen" gekommen und im Cache gepuffert (nach dem Speichern dort löschen);
+   * false = über "Beleg hinzufügen" in der App ausgewählt. */
+  ausCache: boolean;
 }
 
 function cacheVerfuegbar(): boolean {
@@ -33,7 +36,7 @@ export async function geteilteBelegeLesen(): Promise<GeteilteDatei[]> {
     const blob = await resp.blob();
     const name = decodeURIComponent(resp.headers.get('X-Dateiname') ?? 'Beleg');
     const type = resp.headers.get('Content-Type') ?? blob.type;
-    result.push({ schluessel: req.url, datei: new File([blob], name, { type }) });
+    result.push({ schluessel: req.url, datei: new File([blob], name, { type }), ausCache: true });
   }
   // Reihenfolge wie geteilt (Schlüssel enthalten Zeitstempel + laufende Nummer)
   return result.sort((a, b) => a.schluessel.localeCompare(b.schluessel));

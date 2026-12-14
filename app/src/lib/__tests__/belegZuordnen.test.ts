@@ -34,7 +34,7 @@ describe('belegZuTagSpeichern', () => {
     const vorher: TagesEintrag = leererEintrag({ start: '08:00', ende: '17:00', receiptIds: ['alt'] });
     const s = speicher({ 'entry:2026-12-10': JSON.stringify(vorher) });
     const pdf = new File(['%PDF'], 'DB_Ticket_Mannheim.pdf', { type: 'application/pdf' });
-    const { rid, eintrag } = await belegZuTagSpeichern(s, '2026-12-10', pdf, 'transport', umwandeln);
+    const { rid, eintrag } = await belegZuTagSpeichern(s, '2026-12-10', pdf, 'transport', {}, umwandeln);
 
     const meta = JSON.parse(s.daten.get(`receipt:${rid}`)!) as BelegMeta;
     expect(meta).toMatchObject({ name: 'DB_Ticket_Mannheim.pdf', mime: 'application/pdf', date: '2026-12-10', feld: 'transport' });
@@ -46,24 +46,24 @@ describe('belegZuTagSpeichern', () => {
 
   it('legt für einen noch leeren Tag einen Eintrag mit Standardwerten an', async () => {
     const s = speicher();
-    const { eintrag } = await belegZuTagSpeichern(s, '2026-12-12', new File(['x'], 'Hotel.pdf', { type: 'application/pdf' }), 'hotel', umwandeln);
+    const { eintrag } = await belegZuTagSpeichern(s, '2026-12-12', new File(['x'], 'Hotel.pdf', { type: 'application/pdf' }), 'hotel', {}, umwandeln);
     expect(eintrag.typ).toBe('W'); // Samstag -> Standard-Tagestyp bleibt
     expect(eintrag.receiptIds).toHaveLength(1);
   });
 
   it('setzt einen leeren Arbeitstag bei Reisebelegen auf "nicht Homeoffice", bestehende nie', async () => {
     const s = speicher({ 'entry:2026-12-09': JSON.stringify(leererEintrag({ ho: true })) });
-    const neu = await belegZuTagSpeichern(s, '2026-12-10', new File(['x'], 'a.pdf', { type: 'application/pdf' }), 'transport', umwandeln);
+    const neu = await belegZuTagSpeichern(s, '2026-12-10', new File(['x'], 'a.pdf', { type: 'application/pdf' }), 'transport', {}, umwandeln);
     expect(neu.eintrag.ho).toBe(false);
-    const bestehend = await belegZuTagSpeichern(s, '2026-12-09', new File(['x'], 'b.pdf', { type: 'application/pdf' }), 'hotel', umwandeln);
+    const bestehend = await belegZuTagSpeichern(s, '2026-12-09', new File(['x'], 'b.pdf', { type: 'application/pdf' }), 'hotel', {}, umwandeln);
     expect(bestehend.eintrag.ho).toBe(true);
-    const sonstiges = await belegZuTagSpeichern(s, '2026-12-11', new File(['x'], 'c.pdf', { type: 'application/pdf' }), 'sonstiges', umwandeln);
+    const sonstiges = await belegZuTagSpeichern(s, '2026-12-11', new File(['x'], 'c.pdf', { type: 'application/pdf' }), 'sonstiges', {}, umwandeln);
     expect(sonstiges.eintrag.ho).toBe(true);
   });
 
   it('wandelt Fotos in ein PDF um und benennt sie entsprechend', async () => {
     const s = speicher();
-    const { rid } = await belegZuTagSpeichern(s, '2026-12-10', new File(['x'], 'Quittung.jpg', { type: 'image/jpeg' }), 'bewirtung', umwandeln);
+    const { rid } = await belegZuTagSpeichern(s, '2026-12-10', new File(['x'], 'Quittung.jpg', { type: 'image/jpeg' }), 'bewirtung', {}, umwandeln);
     const meta = JSON.parse(s.daten.get(`receipt:${rid}`)!) as BelegMeta;
     expect(meta.name).toBe('Quittung.pdf');
     expect(meta.dataUrl).toContain('FOTO');
@@ -73,8 +73,26 @@ describe('belegZuTagSpeichern', () => {
     const s = speicher();
     const orig = s.set.bind(s);
     s.set = async (key, value) => { if (key.startsWith('entry:')) throw new Error('offline'); return orig(key, value); };
-    await expect(belegZuTagSpeichern(s, '2026-12-10', new File(['x'], 'a.pdf', { type: 'application/pdf' }), '', umwandeln)).rejects.toThrow('offline');
+    await expect(belegZuTagSpeichern(s, '2026-12-10', new File(['x'], 'a.pdf', { type: 'application/pdf' }), '', {}, umwandeln)).rejects.toThrow('offline');
     expect(localStorage.length).toBe(1);
+  });
+});
+
+describe('Betrag und Beschreibung übernehmen', () => {
+  it('addiert den Betrag zum bisherigen Kostenfeld und setzt die Beschreibung nur bei leerem Tag', async () => {
+    const s = speicher({ 'entry:2026-12-10': JSON.stringify(leererEintrag({ transport: '12.40', beschreibung: '' })) });
+    const a = await belegZuTagSpeichern(s, '2026-12-10', new File(['x'], 'DB.pdf', { type: 'application/pdf' }), 'transport', { betrag: 50, beschreibung: 'ICE Mannheim → Berlin' }, umwandeln);
+    expect(a.eintrag.transport).toBe('62,40');
+    expect(a.eintrag.beschreibung).toBe('ICE Mannheim → Berlin');
+    const b = await belegZuTagSpeichern(s, '2026-12-10', new File(['x'], 'DB2.pdf', { type: 'application/pdf' }), 'transport', { betrag: 7.6, beschreibung: 'Rückfahrt' }, umwandeln);
+    expect(b.eintrag.transport).toBe('70,00');
+    expect(b.eintrag.beschreibung).toBe('ICE Mannheim → Berlin'); // nicht überschrieben
+  });
+
+  it('übernimmt keinen Betrag ohne Kostenfeld', async () => {
+    const s = speicher();
+    const a = await belegZuTagSpeichern(s, '2026-12-10', new File(['x'], 'a.pdf', { type: 'application/pdf' }), '', { betrag: 20 }, umwandeln);
+    expect(a.eintrag.sonstiges).toBe('');
   });
 });
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useStore } from './hooks/useStore';
 import { useMonthEntries } from './hooks/useMonthEntries';
 import { useToast } from './hooks/useToast';
@@ -15,8 +15,9 @@ import { BulkTypDialog } from './components/BulkTypDialog';
 import { GeteilteBelegeDialog } from './components/GeteilteBelegeDialog';
 import { geteilteBelegeLesen, geteilteBelegeEntfernen, geteiltParameterEntfernen } from './lib/geteilteBelege';
 import type { GeteilteDatei } from './lib/geteilteBelege';
-import { belegZuTagSpeichern, pruefeBelegDatei } from './lib/belegZuordnen';
-import type { BelegFeld } from './core/types';
+import { belegZuTagSpeichern } from './lib/belegZuordnen';
+import { belegErkennen } from './lib/belegErkennung';
+import type { ZuordnungsWerte } from './components/GeteilteBelegeDialog';
 import { parseImportFile } from './lib/exportImport';
 import { buildImportPlan, applyImportPlan } from './lib/importPlan';
 import type { ImportPlan } from './lib/importPlan';
@@ -65,43 +66,34 @@ export default function App() {
     return () => { abgebrochen = true; };
   }, [store]);
 
-  async function handleGeteiltZuordnen(tag: string, feld: BelegFeld) {
+  // Ein Beleg nach Bestätigung im Dialog speichern (inkl. Betrag/Beschreibung aus dem KI-Vorschlag).
+  async function handleBelegZuordnen(d: GeteilteDatei, werte: ZuordnungsWerte) {
     if (!store) throw new Error('Speicher nicht verfügbar');
-    const gueltig = geteilt.filter((d) => !pruefeBelegDatei(d.datei));
-    const erledigt: string[] = [];
-    let letzterEintrag: TagesEintrag | null = null;
-    try {
-      for (const d of gueltig) {
-        const r = await belegZuTagSpeichern(store, tag, d.datei, feld);
-        erledigt.push(d.schluessel);
-        letzterEintrag = r.eintrag;
-      }
-    } finally {
-      // Bereits gespeicherte Belege nicht ein zweites Mal anbieten, auch wenn ein späterer scheitert.
-      if (erledigt.length) {
-        await geteilteBelegeEntfernen(erledigt).catch(() => {});
-        setGeteilt((prev) => prev.filter((d) => !erledigt.includes(d.schluessel)));
-      }
-    }
-    // Ungültige Dateien (z.B. zu groß) nicht ewig liegen lassen
-    const ungueltig = geteilt.filter((d) => pruefeBelegDatei(d.datei)).map((d) => d.schluessel);
-    if (ungueltig.length) await geteilteBelegeEntfernen(ungueltig).catch(() => {});
+    await belegZuTagSpeichern(store, werte.tag, d.datei, werte.feld, { betrag: werte.betrag, beschreibung: werte.beschreibung });
+    if (d.ausCache) await geteilteBelegeEntfernen([d.schluessel]).catch(() => {});
+    showToast('Beleg gespeichert');
+  }
+
+  async function handleBelegVerwerfen(d: GeteilteDatei) {
+    if (d.ausCache) await geteilteBelegeEntfernen([d.schluessel]).catch(() => {});
+  }
+
+  // Alle Belege abgearbeitet: zum zuletzt gespeicherten Tag springen (auch in anderen Monat),
+  // damit z.B. noch Zeiten oder die Reiseart ergänzt werden können.
+  async function handleBelegeFertig(letzterTag: string | null) {
     setGeteilt([]);
-    showToast(erledigt.length === 1 ? 'Beleg gespeichert' : `${erledigt.length} Belege gespeichert`);
-    // Zum Tag springen, damit der Betrag eingetragen werden kann (auch in einem anderen Monat).
-    const [ty, tm] = tag.split('-').map(Number);
+    if (!letzterTag || !store) { reload(); return; }
+    let eintrag: TagesEintrag | null = null;
+    try { eintrag = await loadEntry(store, letzterTag); } catch { /* dann Standardwerte */ }
+    const [ty, tm] = letzterTag.split('-').map(Number);
     const delta = (ty - year) * 12 + (tm - month);
-    setCrossMonthEntry(letzterEintrag);
+    setCrossMonthEntry(eintrag);
     if (delta !== 0) changeMonth(delta); else reload();
-    setOpenDayKey(tag);
+    setOpenDayKey(letzterTag);
     setView('detail');
   }
 
-  async function handleGeteiltVerwerfen() {
-    await geteilteBelegeEntfernen(geteilt.map((d) => d.schluessel)).catch(() => {});
-    setGeteilt([]);
-    showToast('Geteilte Datei verworfen');
-  }
+  const ladeEintragFuerDialog = useCallback(async (tag: string) => (store ? loadEntry(store, tag) : null), [store]);
 
   function openDay(key: string) {
     setCrossMonthEntry(null);
@@ -223,6 +215,7 @@ export default function App() {
           onImportFile={handleImportFile}
           onOpenBulkTyp={() => setBulkTypOpen(true)}
           onOpenMehrarbeit={() => setView('mehrarbeit')}
+          onBelegHinzufuegen={(files) => setGeteilt(files.map((f, i) => ({ schluessel: `lokal-${Date.now()}-${i}`, datei: f, ausCache: false })))}
         />
       )}
 
@@ -247,9 +240,12 @@ export default function App() {
       {geteilt.length > 0 && (
         <GeteilteBelegeDialog
           dateien={geteilt}
-          onZuordnen={handleGeteiltZuordnen}
+          erkennen={belegErkennen}
+          ladeEintrag={ladeEintragFuerDialog}
+          onZuordnen={handleBelegZuordnen}
+          onVerwerfen={handleBelegVerwerfen}
+          onFertig={handleBelegeFertig}
           onSpaeter={() => setGeteilt([])}
-          onVerwerfen={handleGeteiltVerwerfen}
         />
       )}
       <BulkTypDialog

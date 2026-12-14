@@ -14,6 +14,7 @@ import { emptyEntry } from '../core/entry';
 import { loadEntry, saveEntry, saveReceipt } from '../hooks/entryStorage';
 import { markPendingReceiptLink, clearPendingReceiptLink } from './pendingReceiptLinks';
 import { fileToDataURL, photoToPdf } from './pdf';
+import { fmtEUR, toNumber } from '../core/formatters';
 
 /** Gleiche Grenze wie beim PDF-Upload im DetailSheet. */
 export const MAX_PDF_BYTES = 4.5 * 1024 * 1024;
@@ -49,8 +50,22 @@ export interface BelegZuordnenErgebnis {
   eintrag: TagesEintrag;
 }
 
+/** Optional mit dem Beleg zu übernehmende Werte (z.B. aus der KI-Erkennung, vom Nutzer bestätigt). */
+export interface BelegWerte {
+  /** Wird zum bisherigen Betrag des Kostenfelds ADDIERT (mehrere Tickets am selben Tag). */
+  betrag?: number | null;
+  /** Wird nur gesetzt, wenn der Tag noch keine Beschreibung hat - nie überschrieben. */
+  beschreibung?: string;
+}
+
+/** Neuer Betrag eines Kostenfelds, wenn `betrag` hinzukommt (als Formular-String "62,40"). */
+export function betragAddieren(bisher: string, betrag: number): string {
+  return fmtEUR(toNumber(bisher) + betrag);
+}
+
 export async function belegZuTagSpeichern(
   store: KVStore, dateKey: string, file: File, feld: BelegFeld,
+  werte: BelegWerte = {},
   /** Injizierbar für Tests (Foto -> PDF braucht Canvas). */
   umwandeln: { pdf: (f: File) => Promise<string>; foto: (f: File) => Promise<string> } = { pdf: fileToDataURL, foto: photoToPdf },
 ): Promise<BelegZuordnenErgebnis> {
@@ -81,6 +96,8 @@ export async function belegZuTagSpeichern(
     vorher = { ...vorher, ho: false };
   }
   const eintrag: TagesEintrag = { ...vorher, receiptIds: [...vorher.receiptIds, rid] };
+  if (feld && werte.betrag && werte.betrag > 0) eintrag[feld] = betragAddieren(vorher[feld], werte.betrag);
+  if (werte.beschreibung?.trim() && !vorher.beschreibung.trim()) eintrag.beschreibung = werte.beschreibung.trim();
   // Schlägt das fehl, bleibt der Vermerk stehen und repairPendingReceiptLinks holt die
   // Verknüpfung beim nächsten Start nach (Beleg selbst ist bereits sicher gespeichert).
   await saveEntry(store, dateKey, eintrag);

@@ -1,0 +1,8 @@
+{
+  "name": "beleg-erkennung",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/main.js",
+  "description": "Liest Datum, Art und Betrag aus Belegen (PDF/Foto) per Claude aus - Appwrite Function der Zeiterfassungs-App"
+}

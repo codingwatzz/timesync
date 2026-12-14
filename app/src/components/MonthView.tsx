@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ChevronLeft, ChevronRight, Cloud, TrendingUp, TriangleAlert } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Cloud, ReceiptEuro, TrendingUp, TriangleAlert } from 'lucide-react';
 import { MONATSNAMEN } from '../core/constants';
 import { daysInMonth, fmtEUR } from '../core/formatters';
 import { dateKey, defaultTyp, feiertagName } from '../core/holidays';
@@ -37,10 +37,12 @@ interface MonthViewProps {
   /** Öffnet die Mehrarbeit-Auswertung (Ist vs. Soll über frei wählbaren Zeitraum). Optional,
    * damit bestehende Aufrufer/Tests ohne diese Funktion unverändert funktionieren. */
   onOpenMehrarbeit?: () => void;
+  /** Beleg(e) auswählen -> KI-Zuordnungsdialog (wie beim Android-"Teilen"). Optional. */
+  onBelegHinzufuegen?: (files: File[]) => void;
 }
 
 export function MonthView({
-  year, month, entries, belegWarnungen = {}, syncMode, log, onPrevMonth, onNextMonth, onOpenDay, onExport, onImportFile, onOpenBulkTyp, onOpenMehrarbeit,
+  year, month, entries, belegWarnungen = {}, syncMode, log, onPrevMonth, onNextMonth, onOpenDay, onExport, onImportFile, onOpenBulkTyp, onOpenMehrarbeit, onBelegHinzufuegen,
 }: MonthViewProps) {
   const n = daysInMonth(year, month);
   const days = Array.from({ length: n }, (_, i) => i + 1);
@@ -49,6 +51,7 @@ export function MonthView({
   // egal wie weit gescrollt wird (siehe UX-Audit 05.09.2026, Punkt 13). Stattdessen erscheint
   // er dann als normaler Button direkt im Textfluss unter den Panels.
   const [previewOffen, setPreviewOffen] = useState(false);
+  const belegInputRef = useRef<HTMLInputElement>(null);
 
   let nonHoCount = 0;
   let kmSum = 0;
@@ -83,13 +86,41 @@ export function MonthView({
           <SettingsMenu mode={syncMode} log={log} onImportFile={onImportFile} onOpenBulkTyp={onOpenBulkTyp} />
           <h1 className="m-0 text-[19px] font-bold tracking-tight text-text">Zeiterfassung</h1>
           <span
+            title={badge.label}
             className={`flag ${badge.ok ? 'ho' : 'warn'} ml-auto inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
               badge.ok ? 'bg-primary-soft text-primary-strong' : 'bg-warning-soft text-warning'
             }`}
           >
             {badge.ok ? <Cloud size={11} strokeWidth={2.5} /> : <TriangleAlert size={11} strokeWidth={2.5} />}
-            {badge.label}
+            {/* Auf schmalen Handys (< 380 px) nur das Symbol, sonst bricht der Text um */}
+            <span className="hidden whitespace-nowrap min-[380px]:inline">{badge.label}</span>
           </span>
+          {onBelegHinzufuegen && (
+            <>
+              <button
+                id="belegHinzufuegenBtn"
+                aria-label="Beleg hinzufügen"
+                title="Beleg hinzufügen (wird automatisch ausgelesen)"
+                className="flex min-h-11 min-w-11 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface hover:text-text focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+                onClick={() => belegInputRef.current?.click()}
+              >
+                <ReceiptEuro size={19} strokeWidth={2} />
+              </button>
+              <input
+                ref={belegInputRef}
+                id="belegHinzufuegenInput"
+                type="file"
+                accept="application/pdf,image/*"
+                multiple
+                className="hidden"
+                onChange={(ev) => {
+                  const files = Array.from(ev.target.files ?? []);
+                  ev.target.value = '';
+                  if (files.length) onBelegHinzufuegen(files);
+                }}
+              />
+            </>
+          )}
           {onOpenMehrarbeit && (
             <button
               id="mehrarbeitBtn"

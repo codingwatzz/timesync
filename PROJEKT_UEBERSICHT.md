@@ -444,6 +444,26 @@ Android/Chrome; iOS unterstützt das nicht). Ablauf:
 - Leerer Arbeitstag + Reisebeleg -> ho=false, damit die Kostenfelder sichtbar sind.
 - Nach Änderungen am share_target muss die App auf dem Handy neu installiert werden.
 
+## KI-Belegerkennung (14.12.2026)
+
+Belege (per "Teilen" oder neuem Knopf "Beleg hinzufügen" 🧾 in der Monatsansicht) werden per
+Claude ausgelesen; der Zuordnungsdialog zeigt Tag, Kostenfeld, Betrag, Beschreibung als
+VORSCHLAG, gespeichert wird erst nach "OK, übernehmen".
+- Appwrite Function `beleg-erkennung` (`functions/beleg-erkennung/`, Node, keine Abhängigkeiten,
+  nur fetch). execute: `users`, prüft `x-appwrite-user-id`. Anthropic-Schlüssel NUR als geheime
+  Funktions-Variable `ANTHROPIC_API_KEY`; Modell per Variable `CLAUDE_MODEL` änderbar
+  (Standard `claude-haiku-5-5`). Strukturierte Ausgabe über erzwungenes Tool `beleg_daten`.
+- Deploy: `.github/workflows/deploy-beleg-erkennung.yml` + `functions/deploy.mjs` (node-appwrite,
+  legt Funktion an/aktualisiert, setzt Variable, lädt tar.gz hoch). Braucht Repo-Secrets
+  `APPWRITE_API_KEY` (Scopes functions.read + functions.write) und `ANTHROPIC_API_KEY`; ohne
+  Secrets nur Tests, kein Deploy. Tests: `node --test functions/beleg-erkennung/test/funktion.test.js`.
+- App: `lib/belegErkennung.ts` (Fotos -> JPEG max. 1800 px, PDFs -> max. erste 3 Seiten, dann
+  createExecution), `GeteilteBelegeDialog.tsx` (Vorschlag, Sicherheit, Hinweise, "bisher -> danach"),
+  `belegZuordnen.ts` (Betrag wird zum Kostenfeld ADDIERT, Beschreibung nur bei leerem Tag).
+- Regeln: Bahn/Flug = Reisedatum (nicht Kaufdatum); Hotel = Gesamtbetrag am ANREISETAG
+  (Nutzerentscheidung); Taxi/ÖPNV/Parken -> Sonstiges; Fremdwährung wird nicht als Euro vorbelegt.
+- Fällt die Erkennung aus (nicht eingerichtet/offline), bleibt der Dialog von Hand ausfüllbar.
+
 ## UI-Feinschliff nach Außensicht-Review (14.12.2026)
 
 - Tagestyp-Auswahl im DetailSheet ausgeschrieben (3×2-Raster, Farbpunkt ab 380 px Breite)

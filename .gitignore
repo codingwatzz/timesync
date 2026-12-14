@@ -7,3 +7,4 @@ node_modules/
 
 # Node deps in tools/
 tools/**/node_modules/
+functions/node_modules/
