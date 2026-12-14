@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight, Cloud, TriangleAlert } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Cloud, TrendingUp, TriangleAlert } from 'lucide-react';
 import { MONATSNAMEN } from '../core/constants';
 import { daysInMonth, fmtEUR } from '../core/formatters';
 import { dateKey, defaultTyp, feiertagName } from '../core/holidays';
@@ -34,10 +34,13 @@ interface MonthViewProps {
   onExport: () => void;
   onImportFile: (file: File) => void;
   onOpenBulkTyp: () => void;
+  /** Öffnet die Mehrarbeit-Auswertung (Ist vs. Soll über frei wählbaren Zeitraum). Optional,
+   * damit bestehende Aufrufer/Tests ohne diese Funktion unverändert funktionieren. */
+  onOpenMehrarbeit?: () => void;
 }
 
 export function MonthView({
-  year, month, entries, belegWarnungen = {}, syncMode, log, onPrevMonth, onNextMonth, onOpenDay, onExport, onImportFile, onOpenBulkTyp,
+  year, month, entries, belegWarnungen = {}, syncMode, log, onPrevMonth, onNextMonth, onOpenDay, onExport, onImportFile, onOpenBulkTyp, onOpenMehrarbeit,
 }: MonthViewProps) {
   const n = daysInMonth(year, month);
   const days = Array.from({ length: n }, (_, i) => i + 1);
@@ -87,6 +90,17 @@ export function MonthView({
             {badge.ok ? <Cloud size={11} strokeWidth={2.5} /> : <TriangleAlert size={11} strokeWidth={2.5} />}
             {badge.label}
           </span>
+          {onOpenMehrarbeit && (
+            <button
+              id="mehrarbeitBtn"
+              aria-label="Mehrarbeit-Auswertung"
+              title="Mehrarbeit-Auswertung"
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface hover:text-text focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+              onClick={onOpenMehrarbeit}
+            >
+              <TrendingUp size={19} strokeWidth={2} />
+            </button>
+          )}
         </div>
         <div className="mt-3.5 flex items-center justify-between">
           <button

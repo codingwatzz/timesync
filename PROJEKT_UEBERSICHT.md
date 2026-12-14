@@ -269,6 +269,24 @@ Beide Panels berechnen synchron aus den ohnehin geladenen `entries` – kein Net
 Enthält Import und Diagnose. "Monat exportieren" bleibt eigenständiger Button (monatlich
 gebraucht). Zahnrad statt Hamburger-Menü bewusst: App hat nur eine Hauptansicht.
 
+## Mehrarbeit-Auswertung (14.12.2026)
+
+Button mit Trend-Symbol (`#mehrarbeitBtn`) oben rechts in der Monatsansicht → eigene Ansicht
+`MehrarbeitView.tsx`. Zweck (Nutzerwunsch): im Personalgespräch zeigen, wie viel MEHR als
+vertraglich vereinbart gearbeitet wurde - nicht "Soll erfüllt?".
+
+- Zeitraum: Schnellwahl (letzte Woche, letzte 4 Wochen, letzter Monat, letzte 3/6/12 Monate,
+  dieses Jahr) oder freie Von/Bis-Wahl. Nur abgeschlossene Zeiträume (Wochen Mo-So, volle
+  Kalendermonate; "Dieses Jahr" und eigener Zeitraum enden spätestens gestern). Max. 2 Jahre.
+- Balken automatisch je Tag (≤14 Tage), je KW (≤~6 Monate) oder je Monat.
+- Soll-Regel identisch zur Arbeitszeiten-Übersicht (6:24 h je Typ-A-Tag). Arbeitstage ohne
+  erfasste Zeit zählen mit 0 h und werden als Warnung aufgelistet.
+- "Als Bild speichern": 16:9-PNG (1600×900 @2x, heller Hintergrund) mit Kennzahlen,
+  Ist/Soll-Balken und aufsummierter Mehrarbeit - komplett im Browser erzeugt.
+- Code: `core/mehrarbeit.ts` (Berechnung, Presets), `lib/mehrarbeitGrafik.ts` (gemeinsame
+  Diagramm-Geometrie für Ansicht UND PNG, SVG-Erzeugung, PNG-Rendering),
+  `hooks/useZeitraumEntries.ts` (lädt beliebige Zeiträume, max. 12 parallele Abrufe, Cache).
+
 ## Markierung unerfasster Arbeitstage
 
 - `core/entry.ts::fehltArbeitszeit(entry, typ)` – Arbeitstag ohne Start/Ende

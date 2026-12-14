@@ -1,0 +1,268 @@
+// Mehrarbeit-Auswertung (Nutzerwunsch 14.12.2026): über einen frei wählbaren Zeitraum die
+// tatsächliche Arbeitszeit (IST) der vertraglichen Soll-Zeit gegenüberstellen - gedacht als
+// Grafik für ein Personalgespräch, die zeigt, wie viel MEHR als vertraglich vereinbart
+// gearbeitet wurde.
+//
+// Reine Berechnung, 0 DOM-Abhängigkeit. Soll-Regel bewusst IDENTISCH zur Arbeitszeiten-
+// Übersicht (core/arbeitszeit.ts): 6:24 h je echtem Arbeitstag (Typ 'A'), alle anderen
+// Tagestypen (Wochenende, Feiertag, Urlaub, Krank, Gleitfrei) mit Soll 0 - sonst würden
+// Monats-Export und diese Auswertung für denselben Zeitraum unterschiedliche Zahlen zeigen.
+
+import type { TagesEintrag } from './types';
+import { dateKey } from './holidays';
+import { emptyEntry, arbeitszeitMinuten, fehltArbeitszeit } from './entry';
+import { SOLL_MINUTEN_PRO_ARBEITSTAG } from './arbeitszeit';
+import { pad } from './formatters';
+
+export type ZeitraumPreset =
+  | 'letzteWoche'
+  | 'letzte4Wochen'
+  | 'letzterMonat'
+  | 'letzte3Monate'
+  | 'letzte6Monate'
+  | 'letzte12Monate'
+  | 'diesesJahr'
+  | 'eigener';
+
+export const ZEITRAUM_PRESETS: { id: ZeitraumPreset; label: string }[] = [
+  { id: 'letzteWoche', label: 'Letzte Woche' },
+  { id: 'letzte4Wochen', label: 'Letzte 4 Wochen' },
+  { id: 'letzterMonat', label: 'Letzter Monat' },
+  { id: 'letzte3Monate', label: 'Letzte 3 Monate' },
+  { id: 'letzte6Monate', label: 'Letzte 6 Monate' },
+  { id: 'letzte12Monate', label: 'Letzte 12 Monate' },
+  { id: 'diesesJahr', label: 'Dieses Jahr' },
+  { id: 'eigener', label: 'Eigener Zeitraum' },
+];
+
+/** Obergrenze für einen (eigenen) Zeitraum - jeder Tag ist ein eigener Speicher-Abruf. Zwei
+ * Jahre sind weit über dem, was in einem Gespräch sinnvoll gezeigt wird. */
+export const MAX_ZEITRAUM_TAGE = 731;
+
+const MONATE_KURZ = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+const WOCHENTAGE_KURZ = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+
+function keyVon(d: Date): string {
+  return dateKey(d.getFullYear(), d.getMonth() + 1, d.getDate());
+}
+
+export function parseKey(key: string): Date {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+/** "2026-09-01" -> "01.09.2026" */
+export function fmtDatum(key: string): string {
+  const [y, m, d] = key.split('-');
+  return `${d}.${m}.${y}`;
+}
+
+function montag(d: Date): Date {
+  const r = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  r.setDate(r.getDate() - ((r.getDay() + 6) % 7));
+  return r;
+}
+
+/** ISO-8601-Kalenderwoche (Woche mit dem ersten Donnerstag des Jahres = KW 1). */
+export function isoKalenderwoche(d: Date): { jahr: number; kw: number } {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const tagNr = (t.getUTCDay() + 6) % 7; // Mo=0
+  t.setUTCDate(t.getUTCDate() - tagNr + 3); // Donnerstag dieser Woche
+  const jahr = t.getUTCFullYear();
+  const ersterDo = new Date(Date.UTC(jahr, 0, 4));
+  const kw = 1 + Math.round(((t.getTime() - ersterDo.getTime()) / 86400000 - 3 + ((ersterDo.getUTCDay() + 6) % 7)) / 7);
+  return { jahr, kw };
+}
+
+/**
+ * Liefert den Zeitraum (von/bis als dateKey, jeweils inklusive) für eine Schnellwahl.
+ * Grundsatz: nur ABGESCHLOSSENE Zeiträume - der laufende Tag/die laufende Woche/der laufende
+ * Monat ist noch nicht fertig erfasst und würde die Zahlen verfälschen. Einzige Ausnahme
+ * "Dieses Jahr": 01.01. bis gestern.
+ * Für 'eigener' liefert die Funktion den Standard-Vorschlag (= letzte 3 Monate), den die
+ * Datumsfelder dann vorbelegen.
+ */
+export function zeitraumFuerPreset(preset: ZeitraumPreset, heute: Date = new Date()): { von: string; bis: string } {
+  const h = new Date(heute.getFullYear(), heute.getMonth(), heute.getDate());
+  const dieseWocheMo = montag(h);
+  const letzterSo = new Date(dieseWocheMo); letzterSo.setDate(letzterSo.getDate() - 1);
+  const letzterVormonat = new Date(h.getFullYear(), h.getMonth(), 0);
+  const monateZurueck = (n: number) => ({
+    von: keyVon(new Date(h.getFullYear(), h.getMonth() - n, 1)),
+    bis: keyVon(letzterVormonat),
+  });
+  switch (preset) {
+    case 'letzteWoche': {
+      const mo = new Date(dieseWocheMo); mo.setDate(mo.getDate() - 7);
+      return { von: keyVon(mo), bis: keyVon(letzterSo) };
+    }
+    case 'letzte4Wochen': {
+      const mo = new Date(dieseWocheMo); mo.setDate(mo.getDate() - 28);
+      return { von: keyVon(mo), bis: keyVon(letzterSo) };
+    }
+    case 'letzterMonat': return monateZurueck(1);
+    case 'letzte3Monate': return monateZurueck(3);
+    case 'letzte6Monate': return monateZurueck(6);
+    case 'letzte12Monate': return monateZurueck(12);
+    case 'diesesJahr': {
+      const gestern = new Date(h); gestern.setDate(gestern.getDate() - 1);
+      const von = new Date(h.getFullYear(), 0, 1);
+      // Am 01.01. gibt es noch keinen abgeschlossenen Tag im Jahr - dann das ganze Vorjahr.
+      if (gestern < von) return { von: keyVon(new Date(h.getFullYear() - 1, 0, 1)), bis: keyVon(gestern) };
+      return { von: keyVon(von), bis: keyVon(gestern) };
+    }
+    case 'eigener':
+    default:
+      return monateZurueck(3);
+  }
+}
+
+/** Alle dateKeys von..bis (inklusive), höchstens MAX_ZEITRAUM_TAGE. Leer, wenn bis < von. */
+export function tageImZeitraum(von: string, bis: string): string[] {
+  const keys: string[] = [];
+  if (!von || !bis || bis < von) return keys;
+  const d = parseKey(von);
+  for (let i = 0; i < MAX_ZEITRAUM_TAGE; i++) {
+    const k = keyVon(d);
+    if (k > bis) break;
+    keys.push(k);
+    d.setDate(d.getDate() + 1);
+  }
+  return keys;
+}
+
+export type Gruppierung = 'tag' | 'woche' | 'monat';
+
+/** Automatische Balken-Einteilung: wenige Tage -> je Tag, bis ~6 Monate -> je Kalenderwoche,
+ * darüber -> je Monat (sonst würden die Balken zu schmal, um im Gespräch lesbar zu sein). */
+export function gruppierungFuer(anzahlTage: number): Gruppierung {
+  if (anzahlTage <= 14) return 'tag';
+  if (anzahlTage <= 190) return 'woche';
+  return 'monat';
+}
+
+export interface MehrarbeitPeriode {
+  /** Kurzlabel unter dem Balken, z.B. "KW 50", "Mo 07.12.", "Sep 26". */
+  label: string;
+  /** Ausführliche Beschreibung, z.B. "07.12. – 13.12.2026". */
+  langLabel: string;
+  ist: number;   // Minuten
+  soll: number;  // Minuten
+  mehr: number;  // ist - soll, Minuten (kann negativ sein)
+  /** Aufsummierte Mehrarbeit bis einschließlich dieser Periode. */
+  kumuliert: number;
+}
+
+export interface MehrarbeitAuswertung {
+  von: string;
+  bis: string;
+  gruppierung: Gruppierung;
+  perioden: MehrarbeitPeriode[];
+  gesamtIst: number;
+  gesamtSoll: number;
+  /** gesamtIst - gesamtSoll */
+  mehrarbeit: number;
+  /** Mehrarbeit in % des Solls (0, wenn kein Soll im Zeitraum). */
+  prozent: number;
+  /** Mehrarbeit umgerechnet in vertragliche Arbeitstage à 6:24 h. */
+  zusaetzlicheArbeitstage: number;
+  /** Mehrarbeit je 7 Kalendertage im Zeitraum (Ø pro Woche). */
+  mehrProWoche: number;
+  arbeitstage: number;
+  /** Perioden mit Ist > Soll. */
+  periodenUeberSoll: number;
+  /** Arbeitstage (Typ A) ohne jede erfasste Arbeitszeit - zählen mit 0 h und drücken damit
+   * die Mehrarbeit. Wird in der Ansicht als Hinweis gezeigt, damit nichts Vergessenes die
+   * Zahl im Gespräch kleiner macht als sie ist. */
+  tageOhneZeit: string[];
+  anzahlTage: number;
+}
+
+export function berechneMehrarbeit(
+  von: string, bis: string, entries: Record<string, TagesEintrag>,
+  gruppierung?: Gruppierung,
+): MehrarbeitAuswertung {
+  const keys = tageImZeitraum(von, bis);
+  const gr = gruppierung ?? gruppierungFuer(keys.length);
+  const perioden: MehrarbeitPeriode[] = [];
+  const tageOhneZeit: string[] = [];
+  let gesamtIst = 0, gesamtSoll = 0, arbeitstage = 0, kumuliert = 0;
+
+  let aktuellerSchluessel: string | null = null;
+  let akt: { label: string; ersterKey: string; letzterKey: string; ist: number; soll: number } | null = null;
+
+  const abschliessen = () => {
+    if (!akt) return;
+    const mehr = akt.ist - akt.soll;
+    kumuliert += mehr;
+    const a = parseKey(akt.ersterKey), b = parseKey(akt.letzterKey);
+    let langLabel: string;
+    if (gr === 'tag') {
+      langLabel = `${WOCHENTAGE_KURZ[a.getDay()]} ${fmtDatum(akt.ersterKey)}`;
+    } else {
+      langLabel = `${pad(a.getDate())}.${pad(a.getMonth() + 1)}. – ${pad(b.getDate())}.${pad(b.getMonth() + 1)}.${b.getFullYear()}`;
+    }
+    perioden.push({ label: akt.label, langLabel, ist: akt.ist, soll: akt.soll, mehr, kumuliert });
+  };
+
+  for (const key of keys) {
+    const d = parseKey(key);
+    const gespeichert = entries[key];
+    const e = gespeichert ?? emptyEntry(d.getFullYear(), d.getMonth() + 1, d.getDate());
+    const ist = arbeitszeitMinuten(e);
+    const soll = e.typ === 'A' ? SOLL_MINUTEN_PRO_ARBEITSTAG : 0;
+    if (e.typ === 'A') arbeitstage++;
+    if (fehltArbeitszeit(gespeichert, e.typ)) tageOhneZeit.push(key);
+
+    let schluessel: string, label: string;
+    if (gr === 'tag') {
+      schluessel = key;
+      label = `${WOCHENTAGE_KURZ[d.getDay()]} ${pad(d.getDate())}.${pad(d.getMonth() + 1)}.`;
+    } else if (gr === 'woche') {
+      const { jahr, kw } = isoKalenderwoche(d);
+      schluessel = `${jahr}-W${kw}`;
+      label = `KW ${kw}`;
+    } else {
+      schluessel = `${d.getFullYear()}-${d.getMonth()}`;
+      label = `${MONATE_KURZ[d.getMonth()]} ${String(d.getFullYear()).slice(2)}`;
+    }
+    if (schluessel !== aktuellerSchluessel) {
+      abschliessen();
+      aktuellerSchluessel = schluessel;
+      akt = { label, ersterKey: key, letzterKey: key, ist: 0, soll: 0 };
+    }
+    akt!.ist += ist;
+    akt!.soll += soll;
+    akt!.letzterKey = key;
+    gesamtIst += ist;
+    gesamtSoll += soll;
+  }
+  abschliessen();
+
+  const mehrarbeit = gesamtIst - gesamtSoll;
+  return {
+    von, bis, gruppierung: gr, perioden,
+    gesamtIst, gesamtSoll, mehrarbeit,
+    prozent: gesamtSoll > 0 ? (mehrarbeit / gesamtSoll) * 100 : 0,
+    zusaetzlicheArbeitstage: mehrarbeit / SOLL_MINUTEN_PRO_ARBEITSTAG,
+    mehrProWoche: keys.length > 0 ? mehrarbeit / (keys.length / 7) : 0,
+    arbeitstage,
+    periodenUeberSoll: perioden.filter((p) => p.mehr > 0).length,
+    tageOhneZeit,
+    anzahlTage: keys.length,
+  };
+}
+
+/** Minuten -> "52:30" bzw. mit Vorzeichen "+52:30" / "−3:15" (echtes Minuszeichen). Stunden
+ * ohne führende Null, da Summen über Monate dreistellig werden. */
+export function fmtStunden(min: number, mitVorzeichen = false): string {
+  const r = Math.round(min);
+  const s = r < 0 ? '−' : mitVorzeichen && r > 0 ? '+' : '';
+  const a = Math.abs(r);
+  return `${s}${Math.floor(a / 60)}:${pad(a % 60)}`;
+}
+
+/** Zahl im deutschen Format mit fester Nachkommastelle, z.B. 13.4 -> "13,4". */
+export function fmtDezimal(n: number, stellen = 1): string {
+  return n.toLocaleString('de-DE', { minimumFractionDigits: stellen, maximumFractionDigits: stellen });
+}

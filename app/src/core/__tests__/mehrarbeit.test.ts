@@ -1,0 +1,145 @@
+import { describe, it, expect } from 'vitest';
+import {
+  berechneMehrarbeit, zeitraumFuerPreset, tageImZeitraum, gruppierungFuer, isoKalenderwoche,
+  fmtStunden, fmtDezimal, MAX_ZEITRAUM_TAGE,
+} from '../mehrarbeit';
+import { SOLL_MINUTEN_PRO_ARBEITSTAG } from '../arbeitszeit';
+import { leererEintrag as eintrag } from '../../lib/export/__tests__/testFixtures';
+import type { TagesEintrag } from '../types';
+
+// Montag, 14.12.2026
+const HEUTE = new Date(2026, 11, 14, 20, 30);
+
+describe('zeitraumFuerPreset', () => {
+  it('liefert nur abgeschlossene Wochen', () => {
+    expect(zeitraumFuerPreset('letzteWoche', HEUTE)).toEqual({ von: '2026-12-07', bis: '2026-12-13' });
+    expect(zeitraumFuerPreset('letzte4Wochen', HEUTE)).toEqual({ von: '2026-11-16', bis: '2026-12-13' });
+  });
+
+  it('nimmt mitten in der Woche ebenfalls die zuletzt abgeschlossene Woche', () => {
+    const mittwoch = new Date(2026, 11, 16);
+    expect(zeitraumFuerPreset('letzteWoche', mittwoch)).toEqual({ von: '2026-12-07', bis: '2026-12-13' });
+  });
+
+  it('liefert volle Kalendermonate, auch über den Jahreswechsel', () => {
+    expect(zeitraumFuerPreset('letzterMonat', HEUTE)).toEqual({ von: '2026-11-01', bis: '2026-11-30' });
+    expect(zeitraumFuerPreset('letzte3Monate', HEUTE)).toEqual({ von: '2026-09-01', bis: '2026-11-30' });
+    expect(zeitraumFuerPreset('letzte12Monate', HEUTE)).toEqual({ von: '2025-12-01', bis: '2026-11-30' });
+    expect(zeitraumFuerPreset('letzterMonat', new Date(2027, 0, 10))).toEqual({ von: '2026-12-01', bis: '2026-12-31' });
+  });
+
+  it('"Dieses Jahr" läuft bis gestern, am 01.01. über das Vorjahr', () => {
+    expect(zeitraumFuerPreset('diesesJahr', HEUTE)).toEqual({ von: '2026-01-01', bis: '2026-12-13' });
+    expect(zeitraumFuerPreset('diesesJahr', new Date(2027, 0, 1))).toEqual({ von: '2026-01-01', bis: '2026-12-31' });
+  });
+});
+
+describe('tageImZeitraum / gruppierungFuer / isoKalenderwoche', () => {
+  it('zählt inklusive beider Enden, leer bei vertauschten Daten', () => {
+    expect(tageImZeitraum('2026-02-27', '2026-03-02')).toEqual(['2026-02-27', '2026-02-28', '2026-03-01', '2026-03-02']);
+    expect(tageImZeitraum('2026-03-02', '2026-03-01')).toEqual([]);
+  });
+
+  it('begrenzt sehr lange Zeiträume', () => {
+    expect(tageImZeitraum('2020-01-01', '2026-12-31')).toHaveLength(MAX_ZEITRAUM_TAGE);
+  });
+
+  it('wählt die Balken-Einteilung nach Länge', () => {
+    expect(gruppierungFuer(7)).toBe('tag');
+    expect(gruppierungFuer(91)).toBe('woche');
+    expect(gruppierungFuer(365)).toBe('monat');
+  });
+
+  it('rechnet ISO-Kalenderwochen korrekt, auch an Jahresgrenzen', () => {
+    expect(isoKalenderwoche(new Date(2026, 11, 14))).toEqual({ jahr: 2026, kw: 51 });
+    expect(isoKalenderwoche(new Date(2026, 0, 1))).toEqual({ jahr: 2026, kw: 1 });
+    expect(isoKalenderwoche(new Date(2027, 0, 1))).toEqual({ jahr: 2026, kw: 53 });
+    expect(isoKalenderwoche(new Date(2025, 11, 29))).toEqual({ jahr: 2026, kw: 1 });
+  });
+});
+
+describe('berechneMehrarbeit', () => {
+  // KW 50/2026: Mo 07.12. - So 13.12.
+  function woche(zeiten: Partial<TagesEintrag>[]): Record<string, TagesEintrag> {
+    const r: Record<string, TagesEintrag> = {};
+    zeiten.forEach((z, i) => { r[`2026-12-${String(7 + i).padStart(2, '0')}`] = eintrag(z); });
+    return r;
+  }
+
+  it('summiert Ist und Soll und berechnet die Mehrarbeit', () => {
+    // 5 Arbeitstage à 8 h = 40 h Ist, Soll 5 × 6:24 = 32 h -> 8 h Mehrarbeit
+    const acht = { typ: 'A' as const, start: '08:00', ende: '16:00', pause: '' };
+    const entries = woche([acht, acht, acht, acht, acht, { typ: 'W' }, { typ: 'W' }]);
+    const a = berechneMehrarbeit('2026-12-07', '2026-12-13', entries);
+    expect(a.gesamtIst).toBe(40 * 60);
+    expect(a.gesamtSoll).toBe(5 * SOLL_MINUTEN_PRO_ARBEITSTAG);
+    expect(a.mehrarbeit).toBe(8 * 60);
+    expect(a.prozent).toBeCloseTo(25);
+    expect(a.zusaetzlicheArbeitstage).toBeCloseTo(480 / 384);
+    expect(a.mehrProWoche).toBeCloseTo(480);
+    expect(a.arbeitstage).toBe(5);
+    expect(a.tageOhneZeit).toEqual([]);
+    expect(a.gruppierung).toBe('tag');
+    expect(a.perioden).toHaveLength(7);
+  });
+
+  it('zählt Arbeit am Wochenende voll als Mehrarbeit und Urlaub ohne Soll', () => {
+    const entries = woche([
+      { typ: 'U' }, { typ: 'U' }, { typ: 'U' }, { typ: 'U' }, { typ: 'U' },
+      { typ: 'W', start: '10:00', ende: '12:00', pause: '' }, { typ: 'W' },
+    ]);
+    const a = berechneMehrarbeit('2026-12-07', '2026-12-13', entries);
+    expect(a.gesamtSoll).toBe(0);
+    expect(a.mehrarbeit).toBe(120);
+    expect(a.prozent).toBe(0); // kein Soll -> keine Prozentangabe
+  });
+
+  it('meldet Arbeitstage ohne erfasste Zeit (auch ganz fehlende Einträge)', () => {
+    const entries = woche([{ typ: 'A', start: '08:00', ende: '17:00', pause: '30' }]);
+    const a = berechneMehrarbeit('2026-12-07', '2026-12-13', entries);
+    // Di-Fr ohne Eintrag -> Standard-Tagestyp A ohne Zeit
+    expect(a.tageOhneZeit).toEqual(['2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11']);
+    expect(a.gesamtSoll).toBe(5 * SOLL_MINUTEN_PRO_ARBEITSTAG);
+  });
+
+  it('gruppiert nach Kalenderwoche mit laufender Summe', () => {
+    const entries: Record<string, TagesEintrag> = {
+      '2026-11-30': eintrag({ start: '08:00', ende: '18:00', pause: '' }), // KW 49, +3:36
+      '2026-12-07': eintrag({ start: '08:00', ende: '14:00', pause: '' }), // KW 50, -0:24
+    };
+    const a = berechneMehrarbeit('2026-11-30', '2026-12-13', entries, 'woche');
+    expect(a.perioden.map((p) => p.label)).toEqual(['KW 49', 'KW 50']);
+    // ohne Einträge zählen die übrigen Werktage mit 0 h, das Soll aber voll
+    expect(a.perioden[0].soll).toBe(5 * SOLL_MINUTEN_PRO_ARBEITSTAG);
+    expect(a.perioden[0].ist).toBe(600);
+    expect(a.perioden[1].kumuliert).toBe(a.perioden[0].mehr + a.perioden[1].mehr);
+    expect(a.perioden[1].langLabel).toBe('07.12. – 13.12.2026');
+  });
+
+  it('gruppiert lange Zeiträume nach Monat', () => {
+    const a = berechneMehrarbeit('2026-01-01', '2026-12-31', {});
+    expect(a.gruppierung).toBe('monat');
+    expect(a.perioden).toHaveLength(12);
+    expect(a.perioden[0].label).toBe('Jan 26');
+  });
+
+  it('liefert für einen leeren Zeitraum nur Nullen', () => {
+    const a = berechneMehrarbeit('2026-12-10', '2026-12-01', {});
+    expect(a.perioden).toEqual([]);
+    expect(a.mehrarbeit).toBe(0);
+    expect(a.mehrProWoche).toBe(0);
+  });
+});
+
+describe('Formatierung', () => {
+  it('formatiert Stunden mit Vorzeichen', () => {
+    expect(fmtStunden(3150, true)).toBe('+52:30');
+    expect(fmtStunden(-195, true)).toBe('−3:15');
+    expect(fmtStunden(0, true)).toBe('0:00');
+    expect(fmtStunden(26554)).toBe('442:34');
+  });
+
+  it('formatiert Dezimalzahlen deutsch', () => {
+    expect(fmtDezimal(13.44)).toBe('13,4');
+  });
+});

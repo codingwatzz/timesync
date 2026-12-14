@@ -8,6 +8,7 @@ import { loadEntry } from './hooks/entryStorage';
 import { MonthView } from './components/MonthView';
 import { DetailSheet } from './components/DetailSheet';
 import { ExportView } from './components/ExportView';
+import { MehrarbeitView } from './components/MehrarbeitView';
 import { Toast } from './components/Toast';
 import { ImportConfirmDialog } from './components/ImportConfirmDialog';
 import { BulkTypDialog } from './components/BulkTypDialog';
@@ -16,7 +17,7 @@ import { buildImportPlan, applyImportPlan } from './lib/importPlan';
 import type { ImportPlan } from './lib/importPlan';
 import type { TagesEintrag } from './core/types';
 
-type View = 'month' | 'detail' | 'export';
+type View = 'month' | 'detail' | 'export' | 'mehrarbeit';
 
 export default function App() {
   const { store, mode, log } = useStore();
@@ -149,7 +150,9 @@ export default function App() {
 
   return (
     <div id="app">
-      {view === 'export' ? (
+      {view === 'mehrarbeit' ? (
+        <MehrarbeitView store={store} onBack={() => setView('month')} showToast={showToast} />
+      ) : view === 'export' ? (
         <ExportView
           year={year} month={month} entries={entries} store={store}
           onBack={() => setView('month')}
@@ -164,6 +167,7 @@ export default function App() {
           onExport={handleExport}
           onImportFile={handleImportFile}
           onOpenBulkTyp={() => setBulkTypOpen(true)}
+          onOpenMehrarbeit={() => setView('mehrarbeit')}
         />
       )}
 
