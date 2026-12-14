@@ -84,7 +84,7 @@ export function MonthView({
           <h1 className="m-0 text-[19px] font-bold tracking-tight text-text">Zeiterfassung</h1>
           <span
             className={`flag ${badge.ok ? 'ho' : 'warn'} ml-auto inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-              badge.ok ? 'bg-primary-soft text-primary' : 'bg-warning-soft text-warning'
+              badge.ok ? 'bg-primary-soft text-primary-strong' : 'bg-warning-soft text-warning'
             }`}
           >
             {badge.ok ? <Cloud size={11} strokeWidth={2.5} /> : <TriangleAlert size={11} strokeWidth={2.5} />}

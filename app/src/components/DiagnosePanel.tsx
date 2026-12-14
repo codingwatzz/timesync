@@ -32,7 +32,7 @@ export function DiagnosePanel({ mode, log, open, onClose }: DiagnosePanelProps) 
       className={`${open ? 'show flex' : 'hidden'} fixed inset-0 z-[200] items-center justify-center bg-black/60`}
     >
       <div id="debugPanel" className="flex max-h-[78vh] w-[min(92vw,480px)] flex-col rounded-2xl bg-surface-2 p-4 shadow-[0_20px_50px_rgba(0,0,0,0.5)]">
-        <div className="debug-header mb-2 text-sm font-bold text-primary">Diagnose</div>
+        <div className="debug-header mb-2 text-sm font-bold text-primary-strong">Diagnose</div>
         <pre id="debugContent" className="mb-2.5 flex-1 overflow-y-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-surface p-2.5 font-mono text-[11px] text-text">
           {content}
         </pre>

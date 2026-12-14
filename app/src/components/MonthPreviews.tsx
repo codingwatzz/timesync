@@ -40,7 +40,7 @@ export function MonthPreviews({ year, month, entries, onOffenChange }: MonthPrev
   return (
     <div className="month-previews mt-4 mb-24">
       <button className={toggleCls} id="spesenPreviewToggle" onClick={() => toggle('spesen')}>
-        <Receipt size={15} strokeWidth={2.25} className="text-primary" />
+        <Receipt size={15} strokeWidth={2.25} className="text-primary-strong" />
         Spesenabrechnung-Vorschau
         {offen === 'spesen' ? <ChevronUp size={15} className="ml-auto" /> : <ChevronDown size={15} className="ml-auto" />}
       </button>

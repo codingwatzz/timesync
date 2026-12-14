@@ -36,7 +36,7 @@ export function ImportConfirmDialog({ plan, onCancel, onConfirm }: ImportConfirm
       onClick={(e) => { if (e.target === e.currentTarget) onCancel(); }}
     >
       <div className="w-full max-w-[400px] rounded-2xl bg-surface-2 p-5 shadow-[0_20px_60px_rgba(0,0,0,0.5)]">
-        <div className={`mb-3 flex items-center gap-2 ${hatUeberschreibungen ? 'text-warning' : 'text-primary'}`}>
+        <div className={`mb-3 flex items-center gap-2 ${hatUeberschreibungen ? 'text-warning' : 'text-primary-strong'}`}>
           <ShieldAlert size={20} strokeWidth={2.25} />
           <span className="text-[15px] font-bold text-text">Import bestätigen</span>
         </div>
@@ -79,7 +79,7 @@ export function ImportConfirmDialog({ plan, onCancel, onConfirm }: ImportConfirm
         {hatUeberschreibungen && (
           <button
             id="importBackupBtn"
-            className="mb-3.5 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-border bg-transparent px-3 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-primary-soft focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+            className="mb-3.5 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-border bg-transparent px-3 py-2.5 text-sm font-semibold text-primary-strong transition-colors hover:bg-primary-soft focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
             onClick={handleBackup}
           >
             <Download size={15} strokeWidth={2.25} />

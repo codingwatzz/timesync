@@ -9,7 +9,7 @@ import { fileToDataURL, photoToPdf } from '../lib/pdf';
 import { markPendingReceiptLink, clearPendingReceiptLink } from '../lib/pendingReceiptLinks';
 import { useSwipe } from '../hooks/useSwipe';
 import { useSwipeDown } from '../hooks/useSwipeDown';
-import { Paperclip, Camera, FileText, X, Plus, AlertTriangle, HelpCircle, ShieldAlert } from 'lucide-react';
+import { Paperclip, Camera, FileText, X, Plus, AlertTriangle, ShieldAlert } from 'lucide-react';
 import type { TagesEintrag, Wochentyp, BelegMeta, BelegFeld } from '../core/types';
 
 // Kurzform-Labels nur für die Dropdown-ANZEIGE (Werte selbst bleiben unverändert, siehe
@@ -32,13 +32,13 @@ const REISEART_LABEL: Record<string, string> = {
 // ---------------------------------------------------------------------
 const labelCls = 'mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-text-muted';
 const inputCls =
-  'w-full rounded-lg border border-border bg-surface px-3 py-2.5 text-[15px] text-text ' +
+  'w-full min-w-0 rounded-lg border border-border bg-surface px-3 py-2.5 text-[15px] text-text ' +
   'placeholder:text-text-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
 const sectionTitleCls =
   'mt-4 mb-2 border-t border-border pt-3 text-[11px] font-bold uppercase tracking-[0.06em] text-text-muted';
 const secondaryBtnCls =
   'mb-3.5 min-h-11 w-full rounded-lg border border-border bg-surface px-2 py-2.5 text-sm font-semibold ' +
-  'text-text-muted transition-colors hover:border-primary hover:text-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none';
+  'text-text-muted transition-colors hover:border-primary hover:text-primary-strong focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none';
 
 const TAB_BG: Record<Wochentyp, string> = {
   A: 'bg-tab-a', W: 'bg-tab-w', F: 'bg-tab-f', U: 'bg-tab-u', K: 'bg-tab-k', G: 'bg-tab-g',
@@ -64,7 +64,6 @@ export function DetailSheet({ dateKey, entry: initialEntry, onSave, onClose, sho
   const [zweiteSchichtOffen, setZweiteSchichtOffen] = useState(
     Boolean(initialEntry.start2 || initialEntry.ende2 || initialEntry.pause2),
   );
-  const [legendeOffen, setLegendeOffen] = useState(false);
   // Bei Nicht-Arbeitstagen (W/F/U/K/G) sind Zeiten/Homeoffice/Fahrt&Kosten/Verpflegung/Belege
   // per default ausgeblendet (siehe hatVersteckbareDaten-Kommentar oben) - startet aber schon
   // "freigeschaltet", falls für diesen Tag bereits solche Daten vorliegen (nichts Bestehendes
@@ -381,7 +380,7 @@ export function DetailSheet({ dateKey, entry: initialEntry, onSave, onClose, sho
       )}
       <div
         className="sheet mx-auto max-h-[92vh] w-full max-w-[480px] overflow-y-auto rounded-t-3xl
-          bg-surface-2 px-5 pb-8 pt-1.5 text-text shadow-[0_-12px_40px_-8px_rgba(99,102,241,0.18)]
+          bg-surface-2 px-5 pb-0 pt-1.5 text-text shadow-[0_-12px_40px_-8px_rgba(99,102,241,0.18)]
           animate-[slideup_0.22s_ease] font-sans"
         {...swipeHandlers}
       >
@@ -391,46 +390,27 @@ export function DetailSheet({ dateKey, entry: initialEntry, onSave, onClose, sho
         <h2 className="m-0 text-[17px] font-semibold text-text">{dow}, {pad(d)}.{pad(m)}.{y}</h2>
         <div className="mb-4 text-xs text-text-muted">Tageseintrag bearbeiten{feiertag ? ' · ' + feiertag : ''}</div>
 
-        <div className="mb-2 flex items-center gap-1.5">
-          <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-text-muted">Tagestyp</span>
-          <button
-            type="button"
-            id="typLegendBtn"
-            aria-label="Legende zu den Tagestyp-Kürzeln anzeigen"
-            aria-expanded={legendeOffen}
-            className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none
-              ${legendeOffen ? 'border-primary bg-primary-soft text-primary' : 'border-border bg-surface text-text-muted hover:border-primary/50 hover:text-primary'}`}
-            onClick={() => setLegendeOffen((o) => !o)}
-          >
-            <HelpCircle size={13} strokeWidth={2.25} />
-            Legende
-          </button>
-        </div>
-        {legendeOffen && (
-          <div className="mb-2.5 grid grid-cols-2 gap-x-3 gap-y-1 rounded-lg border border-border bg-surface px-3 py-2.5 text-xs text-text-muted">
-            {(Object.keys(TYP_LABEL) as Wochentyp[]).map((t) => (
-              <div key={t} className="flex items-center gap-1.5">
-                <span className={`inline-flex h-4 w-4 flex-shrink-0 items-center justify-center rounded text-[9px] font-bold ${TAB_BG[t]} ${t === 'F' ? 'text-canvas' : 'text-text-on-accent'}`}>{t}</span>
-                {TYP_LABEL[t]}
-              </div>
-            ))}
-          </div>
-        )}
-        <div className="flex flex-wrap gap-1.5" id="typPick">
+        <div className="mb-2 text-[11px] font-bold uppercase tracking-[0.06em] text-text-muted" id="typPickLabel">Tagestyp</div>
+        {/* Ausgeschriebene Tagestypen statt Kürzel + Legende (Nutzerwunsch 14.12.2026) -
+            3 Spalten × 2 Zeilen, passt auch "Wochenende" auf 360-px-Handys. */}
+        <div className="grid grid-cols-3 gap-1.5" id="typPick" role="radiogroup" aria-labelledby="typPickLabel">
           {(Object.keys(TYP_LABEL) as Wochentyp[]).map((t) => {
             const active = t === entry.typ;
             return (
               <button
                 key={t}
                 data-t={t}
+                role="radio"
+                aria-checked={active}
                 onClick={() => requestTypChange(t)}
                 className={
                   active
-                    ? `active ${t} flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-transparent px-3 text-sm font-bold ${TAB_BG[t]} ${t === 'F' ? 'text-canvas' : 'text-text-on-accent'}`
-                    : 'flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-border bg-surface px-3 text-sm font-bold text-text-muted transition-colors hover:border-primary hover:text-text focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none'
+                    ? `active ${t} flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-transparent px-1.5 text-[13px] font-bold ${TAB_BG[t]} ${t === 'F' ? 'text-canvas' : 'text-text-on-accent'}`
+                    : 'flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface px-1.5 text-[13px] font-semibold text-text-muted transition-colors hover:border-primary hover:text-text focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none'
                 }
               >
-                {t}
+                {!active && <span aria-hidden="true" className={`hidden size-2 flex-shrink-0 rounded-full min-[380px]:inline-block ${TAB_BG[t]}`} />}
+                <span className="truncate">{TYP_LABEL[t]}</span>
               </button>
             );
           })}
@@ -443,7 +423,7 @@ export function DetailSheet({ dateKey, entry: initialEntry, onSave, onClose, sho
               Verpflegungsangaben nötig.
             </div>
             <button
-              className="min-h-11 w-full rounded-lg border border-dashed border-border bg-transparent px-3 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-primary-soft focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+              className="min-h-11 w-full rounded-lg border border-dashed border-border bg-transparent px-3 py-2.5 text-sm font-semibold text-primary-strong transition-colors hover:bg-primary-soft focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
               onClick={() => setFreigeschaltet(true)}
             >
               Felder trotzdem bearbeiten
@@ -479,19 +459,19 @@ export function DetailSheet({ dateKey, entry: initialEntry, onSave, onClose, sho
 
             <div className={`${sectionTitleCls} flex items-center justify-between`}>
               <span>Zeiten</span>
-              <span className="arbeitszeit-badge rounded-full bg-primary-soft px-2.5 py-0.5 font-mono text-[13px] font-bold text-primary">
+              <span className="arbeitszeit-badge rounded-full bg-primary-soft px-2.5 py-0.5 font-mono text-[13px] font-bold text-primary-strong">
                 {fmtHHMM(arbeitszeitMinuten(entry))}
               </span>
             </div>
-            <div className="flex gap-2">
-              <div className="flex-1"><label className={labelCls}>Start</label>
+            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.85fr)] gap-2">
+              <div className="min-w-0"><label className={labelCls} htmlFor="f_start">Start</label>
                 <input className={inputCls} id="f_start" type="time" lang="de-DE" value={entry.start} onChange={(e) => update('start', e.target.value)} />
               </div>
-              <div className="flex-1"><label className={labelCls}>Ende</label>
+              <div className="min-w-0"><label className={labelCls} htmlFor="f_ende">Ende</label>
                 <input className={inputCls} id="f_ende" type="time" lang="de-DE" value={entry.ende} onChange={(e) => update('ende', e.target.value)} />
               </div>
-              <div className="flex-1"><label className={labelCls}>Pause (Min)</label>
-                <select className={inputCls} id="f_pause" value={entry.pause || '0'} onChange={(e) => update('pause', e.target.value)}>
+              <div className="min-w-0"><label className={labelCls} htmlFor="f_pause">Pause <span className="normal-case">(min)</span></label>
+                <select className={`${inputCls} px-2`} id="f_pause" value={entry.pause || '0'} onChange={(e) => update('pause', e.target.value)}>
                   {pauseOptionsFor(entry.pause).map((m) => <option key={m} value={m}>{m}</option>)}
                 </select>
               </div>
@@ -505,16 +485,16 @@ export function DetailSheet({ dateKey, entry: initialEntry, onSave, onClose, sho
 
             {zweiteSchichtOffen ? (
               <>
-                <div className="mb-2 mt-3.5 border-t border-dashed border-border pt-2.5 text-[10px] font-bold uppercase tracking-wide text-primary">2. Schicht</div>
-                <div className="flex gap-2">
-                  <div className="flex-1"><label className={labelCls}>Start</label>
+                <div className="mb-2 mt-3.5 border-t border-dashed border-border pt-2.5 text-[10px] font-bold uppercase tracking-wide text-primary-strong">2. Schicht</div>
+                <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.85fr)] gap-2">
+                  <div className="min-w-0"><label className={labelCls} htmlFor="f_start2">Start</label>
                     <input className={inputCls} id="f_start2" type="time" lang="de-DE" value={entry.start2} onChange={(e) => update('start2', e.target.value)} />
                   </div>
-                  <div className="flex-1"><label className={labelCls}>Ende</label>
+                  <div className="min-w-0"><label className={labelCls} htmlFor="f_ende2">Ende</label>
                     <input className={inputCls} id="f_ende2" type="time" lang="de-DE" value={entry.ende2} onChange={(e) => update('ende2', e.target.value)} />
                   </div>
-                  <div className="flex-1"><label className={labelCls}>Pause (Min)</label>
-                    <select className={inputCls} id="f_pause2" value={entry.pause2 || '0'} onChange={(e) => update('pause2', e.target.value)}>
+                  <div className="min-w-0"><label className={labelCls} htmlFor="f_pause2">Pause <span className="normal-case">(min)</span></label>
+                    <select className={`${inputCls} px-2`} id="f_pause2" value={entry.pause2 || '0'} onChange={(e) => update('pause2', e.target.value)}>
                       {pauseOptionsFor(entry.pause2).map((m) => <option key={m} value={m}>{m}</option>)}
                     </select>
                   </div>
@@ -549,7 +529,7 @@ export function DetailSheet({ dateKey, entry: initialEntry, onSave, onClose, sho
         )}
 
         <div className="mb-3.5">
-          <label className={labelCls}>Beschreibung / Notiz</label>
+          <label className={labelCls} htmlFor="f_beschreibung">Beschreibung / Notiz</label>
           <textarea
             className={`${inputCls} min-h-[44px] resize-y`}
             id="f_beschreibung"
@@ -564,20 +544,20 @@ export function DetailSheet({ dateKey, entry: initialEntry, onSave, onClose, sho
           <div className={sectionTitleCls}>Fahrt &amp; Kosten</div>
           <div className="flex gap-2.5">
             <div className="mb-3.5 flex-1">
-              <label className={labelCls}>Gefahrene km <span className="font-normal normal-case tracking-normal text-text-faint">(priv. PKW)</span></label>
+              <label className={labelCls} htmlFor="f_km">Gefahrene km <span className="font-normal normal-case tracking-normal text-text-faint">(priv. PKW)</span></label>
               <input className={inputCls} id="f_km" type="text" inputMode="decimal" placeholder="0" value={entry.km} onChange={(e) => update('km', sanitizeAmountInput(e.target.value))} />
             </div>
             <div className="mb-3.5 flex-1">
-              <label className={labelCls}>Transport € <span className="font-normal normal-case tracking-normal text-text-faint">(Zug, Flug, ...)</span></label>
+              <label className={labelCls} htmlFor="f_transport">Transport € <span className="font-normal normal-case tracking-normal text-text-faint">(Zug, Flug, ...)</span></label>
               <input className={inputCls} id="f_transport" type="text" inputMode="decimal" placeholder="0,00" value={entry.transport} onChange={(e) => update('transport', sanitizeAmountInput(e.target.value))} />
             </div>
           </div>
           <div className="flex gap-2.5">
-            <div className="mb-3.5 flex-1"><label className={labelCls}>Hotel €</label>
+            <div className="mb-3.5 flex-1"><label className={labelCls} htmlFor="f_hotel">Hotel €</label>
               <input className={inputCls} id="f_hotel" type="text" inputMode="decimal" placeholder="0,00" value={entry.hotel} onChange={(e) => update('hotel', sanitizeAmountInput(e.target.value))} />
             </div>
             <div className="mb-3.5 flex-1">
-              <label className={labelCls}>Bewirtung €</label>
+              <label className={labelCls} htmlFor="f_bewirtung">Bewirtung €</label>
               <input className={inputCls} id="f_bewirtung" type="text" inputMode="decimal" placeholder="0,00" value={entry.bewirtung} onChange={(e) => update('bewirtung', sanitizeAmountInput(e.target.value))} />
             </div>
           </div>
@@ -585,7 +565,7 @@ export function DetailSheet({ dateKey, entry: initialEntry, onSave, onClose, sho
         )}
 
         <div className="mb-3.5">
-          <label className={labelCls}>Sonstiges € <span className="font-normal normal-case tracking-normal text-text-faint">(Parken, Taxi, …)</span></label>
+          <label className={labelCls} htmlFor="f_sonstiges">Sonstiges € <span className="font-normal normal-case tracking-normal text-text-faint">(Parken, Taxi, …)</span></label>
           <input className={inputCls} id="f_sonstiges" type="text" inputMode="decimal" placeholder="0,00" value={entry.sonstiges} onChange={(e) => update('sonstiges', sanitizeAmountInput(e.target.value))} />
         </div>
         <div className="mb-3.5 -mt-2.5 text-[11px] text-text-faint">
@@ -610,13 +590,13 @@ export function DetailSheet({ dateKey, entry: initialEntry, onSave, onClose, sho
           )}
           <div className="flex gap-2.5">
             <div className="mb-3.5 flex-1">
-              <label className={labelCls}>Reiseland</label>
+              <label className={labelCls} htmlFor="f_reiseland">Reiseland</label>
               <select className={inputCls} id="f_reiseland" value={entry.reiseland} onChange={(e) => update('reiseland', e.target.value as TagesEintrag['reiseland'])}>
                 {LAENDER.map((l) => <option key={l} value={l}>{l}</option>)}
               </select>
             </div>
             <div className="mb-3.5 flex-1">
-              <label className={labelCls}>Art des Reisetages</label>
+              <label className={labelCls} htmlFor="f_reiseart">Art des Reisetages</label>
               <select className={inputCls} id="f_reiseart" value={entry.reiseart} onChange={(e) => update('reiseart', e.target.value as TagesEintrag['reiseart'])}>
                 {REISEARTEN.map((a) => <option key={a} value={a}>{REISEART_LABEL[a]}</option>)}
               </select>
@@ -627,19 +607,19 @@ export function DetailSheet({ dateKey, entry: initialEntry, onSave, onClose, sho
             <div className="flex gap-2">
               <div className="yesno flex-1" data-field="fr">
                 <button
-                  className={`min-h-11 w-full rounded-lg border px-2 py-2 text-[13px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${entry.fr ? 'active border-primary bg-primary-soft text-primary' : 'border-border bg-surface text-text-muted'}`}
+                  className={`min-h-11 w-full rounded-lg border px-2 py-2 text-[13px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${entry.fr ? 'active border-primary bg-primary-soft text-primary-strong' : 'border-border bg-surface text-text-muted'}`}
                   onClick={() => toggleYesNo('fr')}
                 >Frühstück</button>
               </div>
               <div className="yesno flex-1" data-field="mi">
                 <button
-                  className={`min-h-11 w-full rounded-lg border px-2 py-2 text-[13px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${entry.mi ? 'active border-primary bg-primary-soft text-primary' : 'border-border bg-surface text-text-muted'}`}
+                  className={`min-h-11 w-full rounded-lg border px-2 py-2 text-[13px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${entry.mi ? 'active border-primary bg-primary-soft text-primary-strong' : 'border-border bg-surface text-text-muted'}`}
                   onClick={() => toggleYesNo('mi')}
                 >Mittag</button>
               </div>
               <div className="yesno flex-1" data-field="ab">
                 <button
-                  className={`min-h-11 w-full rounded-lg border px-2 py-2 text-[13px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${entry.ab ? 'active border-primary bg-primary-soft text-primary' : 'border-border bg-surface text-text-muted'}`}
+                  className={`min-h-11 w-full rounded-lg border px-2 py-2 text-[13px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${entry.ab ? 'active border-primary bg-primary-soft text-primary-strong' : 'border-border bg-surface text-text-muted'}`}
                   onClick={() => toggleYesNo('ab')}
                 >Abend</button>
               </div>
@@ -663,7 +643,7 @@ export function DetailSheet({ dateKey, entry: initialEntry, onSave, onClose, sho
               tabIndex={0}
               title="Zum Ansehen antippen"
             >
-              <div className="flex h-[30px] w-[30px] flex-shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary">
+              <div className="flex h-[30px] w-[30px] flex-shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary-strong">
                 <FileText size={15} strokeWidth={2.25} />
               </div>
               <div className="min-w-0 flex-1">
@@ -696,14 +676,14 @@ export function DetailSheet({ dateKey, entry: initialEntry, onSave, onClose, sho
         <div className="flex gap-2">
           <button
             id="uploadPdfBtn"
-            className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-dashed border-border bg-transparent px-3 py-3 text-[13px] font-semibold text-primary transition-colors hover:bg-surface focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+            className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-dashed border-border bg-transparent px-3 py-3 text-[13px] font-semibold text-primary-strong transition-colors hover:bg-surface focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
             onClick={() => pdfInputRef.current?.click()}
           >
             <Paperclip size={15} strokeWidth={2.25} /> PDF hochladen
           </button>
           <button
             id="takePhotoBtn"
-            className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-dashed border-border bg-transparent px-3 py-3 text-[13px] font-semibold text-primary transition-colors hover:bg-surface focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+            className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-dashed border-border bg-transparent px-3 py-3 text-[13px] font-semibold text-primary-strong transition-colors hover:bg-surface focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
             onClick={() => photoInputRef.current?.click()}
           >
             <Camera size={15} strokeWidth={2.25} /> Foto aufnehmen
@@ -720,7 +700,7 @@ export function DetailSheet({ dateKey, entry: initialEntry, onSave, onClose, sho
         </>
         )}
 
-        <div className="sticky bottom-0 mt-5 flex gap-2.5 border-t border-border bg-surface-2 pt-3.5 pb-0.5">
+        <div className="sticky bottom-0 mt-5 flex gap-2.5 border-t border-border bg-surface-2 pt-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           <button
             className="min-h-11 flex-1 rounded-lg border border-border bg-surface px-3 py-3 text-sm font-bold text-text transition-colors hover:border-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
             id="closeBtn"

@@ -96,7 +96,7 @@ export function MehrarbeitView({ store, onBack, showToast, heute = new Date() }:
     <div id="mehrarbeitView" className="px-4 pb-10 pt-4">
       <button
         id="mehrarbeitBackBtn"
-        className="mb-1.5 flex min-h-11 items-center gap-1 text-sm font-semibold text-primary transition-colors hover:text-primary-strong"
+        className="mb-1.5 flex min-h-11 items-center gap-1 text-sm font-semibold text-primary-strong transition-colors hover:text-text"
         onClick={onBack}
       >
         <ArrowLeft size={15} strokeWidth={2.25} /> Zurück
@@ -182,7 +182,7 @@ export function MehrarbeitView({ store, onBack, showToast, heute = new Date() }:
               </p>
               <ul className="m-0 mt-2 flex list-none flex-wrap gap-1.5 p-0">
                 {a.tageOhneZeit.map((k) => (
-                  <li key={k} className="rounded-md bg-danger px-2 py-0.5 font-mono text-[12px] font-semibold text-text-on-accent">
+                  <li key={k} className="rounded-md bg-danger px-2 py-0.5 font-mono text-[12px] font-semibold text-canvas">
                     {WOCHENTAG_KURZ[parseKey(k).getDay()]} {fmtDatum(k)}
                   </li>
                 ))}

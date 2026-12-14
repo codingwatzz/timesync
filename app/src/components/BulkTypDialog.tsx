@@ -80,7 +80,7 @@ export function BulkTypDialog({ open, onClose, store, saveEntry, reload, showToa
       onClick={(e) => { if (e.target === e.currentTarget) resetAndClose(); }}
     >
       <div className="w-full max-w-[400px] rounded-2xl bg-surface-2 p-5 shadow-[0_20px_60px_rgba(0,0,0,0.5)]">
-        <div className="mb-3 flex items-center gap-2 text-primary">
+        <div className="mb-3 flex items-center gap-2 text-primary-strong">
           <CalendarRange size={20} strokeWidth={2.25} />
           <span className="text-[15px] font-bold text-text">Zeitraum auf Tagestyp setzen</span>
         </div>
@@ -91,7 +91,7 @@ export function BulkTypDialog({ open, onClose, store, saveEntry, reload, showToa
               Wochenenden und Feiertage im Zeitraum werden automatisch übersprungen.
             </p>
             <div className="mb-3">
-              <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-text-muted">Tagestyp</label>
+              <label htmlFor="bulkTypSelect" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-text-muted">Tagestyp</label>
               <select
                 id="bulkTypSelect"
                 className="w-full rounded-lg border border-border bg-surface px-3 py-2.5 text-[15px] text-text focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
@@ -102,18 +102,18 @@ export function BulkTypDialog({ open, onClose, store, saveEntry, reload, showToa
               </select>
             </div>
             <div className="mb-4 flex gap-2.5">
-              <div className="flex-1">
-                <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-text-muted">Von</label>
+              <div className="min-w-0 flex-1">
+                <label htmlFor="bulkTypVon" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-text-muted">Von</label>
                 <input
                   id="bulkTypVon" type="date" value={von} onChange={(e) => setVon(e.target.value)}
-                  className="w-full rounded-lg border border-border bg-surface px-3 py-2.5 text-[15px] text-text focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full min-w-0 rounded-lg border border-border bg-surface px-2.5 py-2.5 text-[15px] text-text focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 />
               </div>
-              <div className="flex-1">
-                <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-text-muted">Bis</label>
+              <div className="min-w-0 flex-1">
+                <label htmlFor="bulkTypBis" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-text-muted">Bis</label>
                 <input
                   id="bulkTypBis" type="date" value={bis} onChange={(e) => setBis(e.target.value)}
-                  className="w-full rounded-lg border border-border bg-surface px-3 py-2.5 text-[15px] text-text focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full min-w-0 rounded-lg border border-border bg-surface px-2.5 py-2.5 text-[15px] text-text focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 />
               </div>
             </div>

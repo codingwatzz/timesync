@@ -31,7 +31,7 @@ export function AuthGate({ account, storeConfig, children }: AuthGateProps) {
     // in der App ganz ohne Systemstatus-Feedback.
     return (
       <div id="authChecking" className="flex min-h-screen items-center justify-center bg-canvas">
-        <Loader2 className="animate-spin text-primary" size={28} strokeWidth={2.25} aria-label="Wird geladen…" />
+        <Loader2 className="animate-spin text-primary-strong" size={28} strokeWidth={2.25} aria-label="Wird geladen…" />
       </div>
     );
   }

@@ -63,7 +63,7 @@ export function ExportView({ year, month, entries, store, onBack, showToast }: E
   return (
     <div className="export-view px-4 pb-10 pt-4">
       <button
-        className="mb-1.5 flex items-center gap-1 text-sm font-semibold text-primary transition-colors hover:text-primary-strong"
+        className="mb-1.5 flex min-h-11 items-center gap-1 text-sm font-semibold text-primary-strong transition-colors hover:text-text"
         id="backBtn"
         onClick={onBack}
       >

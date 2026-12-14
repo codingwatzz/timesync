@@ -72,7 +72,7 @@ export function LoginView({ onLogin, error, consoleUrl }: LoginViewProps) {
 
         <form onSubmit={handleSubmit}>
           <div className="mb-3.5">
-            <label className={labelCls}>E-Mail</label>
+            <label className={labelCls} htmlFor="f_loginEmail">E-Mail</label>
             <input
               className={inputCls}
               id="f_loginEmail"
@@ -84,7 +84,7 @@ export function LoginView({ onLogin, error, consoleUrl }: LoginViewProps) {
             />
           </div>
           <div className="mb-3.5">
-            <label className={labelCls}>Passwort</label>
+            <label className={labelCls} htmlFor="f_loginPassword">Passwort</label>
             <input
               className={inputCls}
               id="f_loginPassword"

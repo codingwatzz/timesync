@@ -51,7 +51,7 @@ export function DayRow({ year, month, day, entry, typ, feiertag, onClick, belegF
   // selbst (real gemeldet nach einem Test mit "Zeitraum auf Tagestyp setzen").
   if (entry?.ho && typ === 'A') {
     flags.push(
-      <span key="ho" className={`flag ho ${flagBase} bg-primary-soft text-primary`}>
+      <span key="ho" className={`flag ho ${flagBase} bg-primary-soft text-primary-strong`}>
         <Home size={11} strokeWidth={2.5} /> Homeoffice
       </span>,
     );

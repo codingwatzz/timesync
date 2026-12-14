@@ -4,6 +4,9 @@ export type Theme = 'dark' | 'light';
 
 const STORAGE_KEY = 'zeiterfassung-theme';
 
+/** Kopfzeilen-Hintergrund je Theme (= --color-surface-2 in index.css). */
+export const THEME_FARBE: Record<Theme, string> = { dark: '#1c2236', light: '#ffffff' };
+
 function readStoredTheme(): Theme {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
@@ -30,6 +33,10 @@ export function useTheme() {
   // damit es beim Umschalten nicht kurz "blitzt".
   useLayoutEffect(() => {
     document.documentElement.classList.toggle('light', theme === 'light');
+    // Statusleiste der installierten App (Android) an die Kopfzeile anpassen - gleiche Farbe
+    // wie --color-surface-2 des jeweiligen Themes (index.css), sonst stünde dort eine
+    // abweichende Farbe über der App.
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_FARBE[theme]);
   }, [theme]);
 
   const setTheme = useCallback((next: Theme) => {

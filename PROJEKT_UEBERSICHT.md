@@ -427,6 +427,19 @@ mindestens ein echter E2E-Lauf verifiziert.
   automatisch zurück. Vor jedem eigenen Push: `git fetch origin main && git rebase origin/main`.
 - **Fine-grained GitHub-PATs**: Details zu Token-Scopes siehe CLAUDE_CHECKLIST.md Abschnitt 0.
 
+## UI-Feinschliff nach Außensicht-Review (14.12.2026)
+
+- Tagestyp-Auswahl im DetailSheet ausgeschrieben (3×2-Raster, Farbpunkt ab 380 px Breite)
+  statt Kürzel A/W/F/U/K/G + "Legende"-Knopf (entfernt). `data-t` bleibt für E2E.
+- Kontrast: Text in Primärfarbe nutzt überall `text-primary-strong` (Dark #818cf8 / Light
+  #4338ca) - `text-primary` (#5457db) war auf dunklem Grund zu kontrastarm. axe-Check ohne
+  Kontrast-/Label-Fehler (alle Formularfelder per htmlFor verknüpft).
+- DetailSheet: Knopfleiste schließt bündig unten ab (kein Inhalt mehr darunter sichtbar),
+  Zeiten-Zeile als Grid, Pause-Feld nicht mehr abgeschnitten (auch 360 px).
+- Zeitraum-Dialog: Datumsfelder ragen nicht mehr über den Rand (min-w-0).
+- PWA: manifest background/theme und meta theme-color auf Indigo-Look (#0b0f1a / #1c2236);
+  useTheme setzt theme-color passend zum Hell-/Dunkelmodus. Zoomen wieder erlaubt.
+
 ## Design-System (Tailwind + "Indigo & Ocean", fertig seit 06.09.2026)
 
 **Komplettes UI-Redesign abgeschlossen** – alle Screens (Tagesansicht, Monatsübersicht,
