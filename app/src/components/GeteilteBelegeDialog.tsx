@@ -183,13 +183,13 @@ function BelegSchritt({
         {v && (
           <div id="erkennungVorschlag" className={`mb-3 rounded-lg border px-3 py-2.5 text-xs leading-relaxed ${v.sicherheit === 'niedrig' ? 'border-warning/50 bg-warning-soft text-text' : 'border-primary/40 bg-primary-soft text-text'}`}>
             <div className="flex items-center gap-1.5 font-bold text-primary-strong">
-              <Sparkles size={14} strokeWidth={2.25} /> KI-Vorschlag – bitte prüfen
+              <Sparkles size={14} strokeWidth={2.25} /> {v.quelle === 'pdf' ? 'Aus dem PDF ausgelesen' : 'KI-Vorschlag'} – bitte prüfen
               <span className={`ml-auto rounded-full px-2 py-0.5 text-[10px] font-semibold ${v.sicherheit === 'hoch' ? 'bg-success-soft text-success' : v.sicherheit === 'mittel' ? 'bg-surface text-text-muted' : 'bg-warning-soft text-warning'}`}>
                 Sicherheit {v.sicherheit}
               </span>
             </div>
             {v.belegart === 'hotel' && v.datum && v.datumBis && (
-              <div className="mt-1">Hotel {fmtTag(v.datum)} – {fmtTag(v.datumBis)}{v.naechte ? ` (${v.naechte} Nächte)` : ''}: Gesamtbetrag am Anreisetag.</div>
+              <div className="mt-1">Hotel {fmtTag(v.datum)} – {fmtTag(v.datumBis)}{v.naechte ? ` (${v.naechte} ${v.naechte === 1 ? 'Nacht' : 'Nächte'})` : ''}: Gesamtbetrag am Anreisetag.</div>
             )}
             {v.waehrung !== 'EUR' && v.betrag != null && (
               <div className="mt-1 font-semibold text-warning">Betrag in {v.waehrung} ({v.betrag.toFixed(2).replace('.', ',')}) – bitte in Euro eintragen.</div>

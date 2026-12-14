@@ -444,7 +444,18 @@ Android/Chrome; iOS unterstützt das nicht). Ablauf:
 - Leerer Arbeitstag + Reisebeleg -> ho=false, damit die Kostenfelder sichtbar sind.
 - Nach Änderungen am share_target muss die App auf dem Handy neu installiert werden.
 
-## KI-Belegerkennung (14.12.2026)
+## Belegerkennung OHNE KI (Standard, 14.12.2026)
+
+Nutzerentscheidung: keine Schlüssel/Kosten. Digitale PDFs werden auf dem Gerät ausgelesen:
+`lib/pdfText.ts` (pdf.js `pdfjs-dist`, nur bei Bedarf nachgeladen, Worker ~1,3 MB) ->
+`core/belegRegeln.ts` (Regeln für DB-Rechnungen/-Fahrkarten, Hotelrechnungen, Taxi, Parken,
+Restaurant, Flug ...). Abgestimmt auf echte Belege des Nutzers; anonymisierte Texte als
+Test-Fixtures in `core/__tests__/fixtures/` (KEINE Original-PDFs ins Repo - personenbezogen).
+Zeichen aus dem Unicode-Privatbereich (z.B. U+E088 statt "-") werden als Leerzeichen behandelt.
+Fotos und eingescannte PDFs: Handeingabe. Die KI-Variante unten ist vorbereitet, aber über
+`KI_ERKENNUNG_AKTIV = false` (lib/belegErkennung.ts) abgeschaltet.
+
+## KI-Belegerkennung (optional, abgeschaltet)
 
 Belege (per "Teilen" oder neuem Knopf "Beleg hinzufügen" 🧾 in der Monatsansicht) werden per
 Claude ausgelesen; der Zuordnungsdialog zeigt Tag, Kostenfeld, Betrag, Beschreibung als

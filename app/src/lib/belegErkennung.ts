@@ -9,22 +9,11 @@
 
 import { Client, Functions, ExecutionMethod } from 'appwrite';
 import { APPWRITE_CONFIG, BELEG_ERKENNUNG_FUNCTION_ID } from '../appwriteConfig';
-import type { BelegFeld } from '../core/types';
+import type { BelegVorschlag } from '../core/types';
 import { istPdf } from './belegZuordnen';
+import { belegAusText } from '../core/belegRegeln';
 
-export interface BelegVorschlag {
-  belegart: string;
-  kostenfeld: Exclude<BelegFeld, ''>;
-  /** YYYY-MM-DD oder null, wenn nicht erkennbar */
-  datum: string | null;
-  datumBis: string | null;
-  betrag: number | null;
-  waehrung: string;
-  beschreibung: string;
-  naechte: number | null;
-  sicherheit: 'hoch' | 'mittel' | 'niedrig';
-  hinweis: string;
-}
+export type { BelegVorschlag } from '../core/types';
 
 export interface ErkennungsAnfrage {
   mime: string;
@@ -115,7 +104,12 @@ export function antwortAuswerten(antwort: { status: number; body: string }): Bel
   throw new Error(`Belegerkennung fehlgeschlagen (${antwort.status || 'keine Antwort'})`);
 }
 
-export async function belegErkennen(file: File, heute: Date = new Date(), ausfuehrer?: Ausfuehrer): Promise<BelegVorschlag> {
+/** Ob die optionale KI-Erkennung (Appwrite Function + Anthropic-Schlüssel) versucht wird.
+ * Standard: aus - der Nutzer hat sich am 14.12.2026 für die kostenlose Erkennung ohne Schlüssel
+ * entschieden. Zum Einschalten (nach Einrichtung laut PROJEKT_UEBERSICHT.md) auf true setzen. */
+export const KI_ERKENNUNG_AKTIV = false;
+
+async function kiErkennen(file: File, heute: Date, ausfuehrer?: Ausfuehrer): Promise<BelegVorschlag> {
   const anfrage = await anfrageVorbereiten(file, heute);
   let antwort: { status: number; body: string };
   try {
@@ -125,5 +119,34 @@ export async function belegErkennen(file: File, heute: Date = new Date(), ausfue
     if (/could not be found|not found/i.test(msg)) throw new Error('Belegerkennung ist noch nicht eingerichtet');
     throw new Error(`Belegerkennung nicht erreichbar (${msg})`);
   }
-  return antwortAuswerten(antwort);
+  return { ...antwortAuswerten(antwort), quelle: 'ki' };
+}
+
+/**
+ * Erkennt Datum, Kostenfeld, Betrag und Beschreibung eines Belegs:
+ * 1. Digitale PDFs: Text auslesen und per Regeln auswerten (core/belegRegeln.ts) - auf dem
+ *    Gerät, kostenlos, ohne Schlüssel.
+ * 2. Nur wenn das nichts ergibt UND die KI eingeschaltet ist: KI-Erkennung.
+ * Wirft mit kurzer Begründung, wenn nichts erkannt werden konnte (Dialog fällt dann auf
+ * Handeingabe zurück).
+ */
+export async function belegErkennen(
+  file: File, heute: Date = new Date(),
+  optionen: { ki?: boolean; ausfuehrer?: Ausfuehrer; pdfText?: (f: File) => Promise<string> } = {},
+): Promise<BelegVorschlag> {
+  const ki = optionen.ki ?? KI_ERKENNUNG_AKTIV;
+  if (istPdf(file)) {
+    let text = '';
+    try {
+      text = await (optionen.pdfText ?? ((f: File) => import('./pdfText').then((m) => m.pdfTextLesen(f))))(file);
+    } catch {
+      // PDF nicht lesbar (beschädigt/verschlüsselt) -> unten weiter
+    }
+    const v = belegAusText(text, file.name);
+    if (v && (v.datum || v.betrag != null)) return v;
+    if (!ki) throw new Error('kein auswertbarer Text im PDF (eingescannt?)');
+  } else if (!ki) {
+    throw new Error('Fotos werden ohne KI nicht automatisch ausgelesen');
+  }
+  return kiErkennen(file, heute, optionen.ausfuehrer);
 }

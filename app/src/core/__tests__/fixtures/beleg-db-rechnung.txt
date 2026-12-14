@@ -1,0 +1,51 @@
+DB Fernverkehr AG
+Europa-Allee 78-84
+60486 Frankfurt am Main
+Kontakt
+DB Fernverkehr AG - Europa-Allee 78-84 - 60486 Frankfurt am Main www.bahn.de/hilfe
+max mustermann
+Musterstr. 1
+12345 Musterstadt
+Auftragsnummer: 100000000001
+Rechnungsnummer: 2026100000000001
+Rechnungsdatum: 14.12.2026
+Rechnung
+zur Auftragsnummer 100000000001 , Version 1
+Datum Beschreibung Preis Leistungs- MwSt Betrag Betrag Betrag
+datum MwSt netto brutto
+1
+11.12.26 Hin- und Rückfahrkarte 43,70 € 14.12.26 7 % ( D ) 2,86 € 40,84 € 43,70 €
+Flexpreis, Mainz Hbf ↔ Bonn
+Hbf, 2. Klasse, 1 Person (ab
+15 Jahre)
+11.12.26 Reservierung Mainz Hbf → 0,00 € 14.12.26
+Bonn Hbf, 1 Person (ab 15
+Jahre)
+11.12.26 Reservierung Bonn Hbf → 0,00 € 16.12.26
+Mainz Hbf, 1 Person (ab 15
+Jahre)
+1
+11.12.26 Reservierungsentgelt 2. Klasse 5,50 € 14.12.26 7 % ( D ) 0,36 € 5,14 € 5,50 €
+1
+11.12.26 Reservierungsentgelt 2. Klasse 5,50 € 16.12.26 7 % ( D ) 0,36 € 5,14 € 5,50 €
+Summe (netto) 7 % ( D ) 51,12 €
+zzgl. 7 % MwSt ( D ) 3,58 €
+Summe (brutto) 54,70 €
+Zahlungsinformationen
+Datum Art der Transaktion Betrag Zahlungsmittel
+11.12.26 Zahlung 54,70 € Kreditkarte 400000XXXXXX0000
+Dieses Dokument berechtigt nicht zur Fahrt.
+Mit freundlichen Grüßen
+DB Fernverkehr AG
+1
+DB Fernverkehr AG, Europa-Allee 78 - 84, 60486 Frankfurt am Main / DB Regio AG, Europa-Allee 70 - 76, 60486
+Frankfurt am Main, Steuernummer: 29/001/60002.
+Die Mehrwertsteuer wird im Namen und auf Rechnung des jeweiligen Verkehrs- und Leistungsträgers ausgewiesen.
+Im PDF-Sichtbeleg wird aus technischen Gründen nur der erste tarifliche Geltungstag als voraussichtliches
+Leistungsdatum ausgewiesen. Allgemeine Infos zum Rechnungsbeleg finden Sie in den FAQ unter dem Abschnitt
+'Fragen zur Rechnung'.
+DB Fernverkehr AG Vorstand Vorsitz des Aufsichtsrats
+Sitz Frankfurt am Main Dr. Michael Peterson (Vorsitzender), Wilken Bormann Michael Obrowski
+Registergericht B Frankfurt am Main HRB 83 173 (Finanzen), Martin Jende (Personal), Anja Schöllmann
+USt-IdNr DE260656754 (Produktion)
+Seite 1 / 1

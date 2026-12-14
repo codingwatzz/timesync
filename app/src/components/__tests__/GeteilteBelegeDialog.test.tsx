@@ -12,7 +12,7 @@ const datei = (name: string, type = 'application/pdf', size = 1000) => ({
 });
 
 const vorschlag = (v: Partial<BelegVorschlag> = {}): BelegVorschlag => ({
-  belegart: 'bahn', kostenfeld: 'transport', datum: '2026-12-10', datumBis: null, betrag: 59.9, waehrung: 'EUR',
+  quelle: 'ki', belegart: 'bahn', kostenfeld: 'transport', datum: '2026-12-10', datumBis: null, betrag: 59.9, waehrung: 'EUR',
   beschreibung: 'ICE Mannheim → Berlin', naechte: null, sicherheit: 'hoch', hinweis: '', ...v,
 });
 
@@ -24,13 +24,19 @@ describe('GeteilteBelegeDialog', () => {
     const onFertig = vi.fn();
     render(<GeteilteBelegeDialog dateien={[datei('DB.pdf')]} erkennen={async () => vorschlag()} onZuordnen={onZuordnen}
       onVerwerfen={vi.fn()} onFertig={onFertig} onSpaeter={vi.fn()} heute={HEUTE} />);
-    await screen.findByText(/KI-Vorschlag/);
+    await screen.findByText(/KI-Vorschlag – bitte prüfen/);
     expect((document.getElementById('geteiltTag') as HTMLInputElement).value).toBe('2026-12-10');
     expect((document.getElementById('geteiltFeld') as HTMLSelectElement).value).toBe('transport');
     expect((document.getElementById('geteiltBetrag') as HTMLInputElement).value).toBe('59,90');
     fireEvent.click(screen.getByRole('button', { name: 'OK, übernehmen' }));
     await waitFor(() => expect(onFertig).toHaveBeenCalledWith('2026-12-10'));
     expect(onZuordnen.mock.calls[0][1]).toMatchObject({ tag: '2026-12-10', feld: 'transport', betrag: 59.9, beschreibung: 'ICE Mannheim → Berlin' });
+  });
+
+  it('kennzeichnet Vorschläge aus dem PDF-Text', async () => {
+    render(<GeteilteBelegeDialog dateien={[datei('DB.pdf')]} erkennen={async () => vorschlag({ quelle: 'pdf' })} onZuordnen={vi.fn()}
+      onVerwerfen={vi.fn()} onFertig={vi.fn()} onSpaeter={vi.fn()} heute={HEUTE} />);
+    expect(await screen.findByText(/Aus dem PDF ausgelesen – bitte prüfen/)).toBeInTheDocument();
   });
 
   it('zeigt Hotel-Zeitraum, bisherigen Betrag und lässt Korrekturen zu', async () => {

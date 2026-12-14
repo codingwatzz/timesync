@@ -55,3 +55,22 @@ export interface BelegMeta {
   feld?: BelegFeld;
   dataUrl?: string | null; // wird nur bei Bedarf nachgeladen (kann groß sein)
 }
+
+/** Vorschlag aus der Belegerkennung (Regeln auf dem Gerät: core/belegRegeln.ts, oder optional
+ * KI: lib/belegErkennung.ts) - wird im Zuordnungsdialog nur ANGEZEIGT, gespeichert wird erst
+ * nach Bestätigung durch den Nutzer. */
+export interface BelegVorschlag {
+  belegart: string;
+  kostenfeld: Exclude<BelegFeld, ''>;
+  /** YYYY-MM-DD oder null, wenn nicht erkennbar */
+  datum: string | null;
+  datumBis: string | null;
+  betrag: number | null;
+  waehrung: string;
+  beschreibung: string;
+  naechte: number | null;
+  sicherheit: 'hoch' | 'mittel' | 'niedrig';
+  hinweis: string;
+  /** Woher der Vorschlag stammt: Regeln auf dem Gerät ('pdf') oder KI ('ki'). */
+  quelle?: 'pdf' | 'ki';
+}
