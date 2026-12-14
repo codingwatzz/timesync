@@ -39,6 +39,14 @@ export const ZEITRAUM_PRESETS: { id: ZeitraumPreset; label: string }[] = [
 /** Soll einer vollen Arbeitswoche (5 × 6:24 h = 32 h). */
 export const SOLL_MINUTEN_PRO_WOCHE = 5 * SOLL_MINUTEN_PRO_ARBEITSTAG;
 
+/** Ab wie viel Prozent über Soll eine Woche als "über Soll" gezählt wird. */
+export const UEBER_SOLL_SCHWELLE_PROZENT = 10;
+
+export function deutlichUeberSoll(ist: number, soll: number): boolean {
+  if (soll === 0) return ist > 0;
+  return ist > soll * (1 + UEBER_SOLL_SCHWELLE_PROZENT / 100);
+}
+
 /** Obergrenze für einen (eigenen) Zeitraum - jeder Tag ist ein eigener Speicher-Abruf. Zwei
  * Jahre sind weit über dem, was in einem Gespräch sinnvoll gezeigt wird. */
 export const MAX_ZEITRAUM_TAGE = 731;
@@ -228,7 +236,9 @@ export interface MehrarbeitAuswertung {
    * des Zeitraums den Durchschnitt nicht verwässern (Nutzer-Rückfrage 14.12.2026). */
   mehrProArbeitswoche: number;
   arbeitstage: number;
-  /** Perioden mit Ist > Soll. */
+  /** Perioden, in denen das Ist MEHR ALS 10 % über dem Soll lag (Nutzerwunsch 14.12.2026:
+   * knapp über Soll soll nicht als "über Soll" zählen). Perioden ohne Soll, aber mit Arbeit
+   * (z.B. im Urlaub gearbeitet), zählen mit - dort ist jede Stunde Mehrarbeit. */
   periodenUeberSoll: number;
   /** Perioden, die für "X von Y über Soll" zählen: alle außer solchen ohne Soll UND ohne
    * Arbeit (komplett Urlaub/krank/frei bzw. Wochenende) - die würden Y sonst künstlich
@@ -335,7 +345,7 @@ export function berechneMehrarbeit(
     zusaetzlicheArbeitstage: mehrarbeit / SOLL_MINUTEN_PRO_ARBEITSTAG,
     mehrProArbeitswoche: gesamtSoll > 0 ? mehrarbeit / (gesamtSoll / SOLL_MINUTEN_PRO_WOCHE) : 0,
     arbeitstage,
-    periodenUeberSoll: perioden.filter((p) => p.mehr > 0).length,
+    periodenUeberSoll: perioden.filter((p) => deutlichUeberSoll(p.ist, p.soll)).length,
     periodenGewertet: perioden.length - ohneSoll,
     periodenOhneSoll: ohneSoll,
     tageOhneZeit,

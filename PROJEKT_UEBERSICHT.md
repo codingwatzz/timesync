@@ -290,6 +290,8 @@ vertraglich vereinbart gearbeitet wurde - nicht "Soll erfüllt?".
 - Balken automatisch je Tag (≤14 Tage), je KW (≤~6 Monate) oder je Monat.
 - Soll-Regel identisch zur Arbeitszeiten-Übersicht (6:24 h je Typ-A-Tag). Arbeitstage ohne
   erfasste Zeit zählen mit 0 h und werden als Warnung aufgelistet.
+- "> 10 % über Soll: X von Y": zählt nur Perioden mit Ist > Soll × 1,1
+  (`UEBER_SOLL_SCHWELLE_PROZENT`); Perioden ohne Soll, aber mit Arbeit zählen mit.
 - Perioden ohne Soll UND ohne Arbeit (komplett Urlaub/krank/frei, Wochenenden bei Tages-
   ansicht) zählen bei "über Soll: X von Y" nicht mit und werden als "frei" markiert. Der
   Durchschnitt ist "Ø je Arbeitswoche" = Mehrarbeit je 32 h Soll (nicht je Kalenderwoche),

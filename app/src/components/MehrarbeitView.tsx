@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { AlertTriangle, ArrowLeft, ImageDown, Loader2 } from 'lucide-react';
 import {
   ZEITRAUM_PRESETS, berechneMehrarbeit, zeitraumFuerPreset, fmtStunden, fmtDezimal, fmtDatum,
-  MAX_ZEITRAUM_TAGE, SOLL_MINUTEN_PRO_WOCHE, parseKey,
+  MAX_ZEITRAUM_TAGE, SOLL_MINUTEN_PRO_WOCHE, parseKey, UEBER_SOLL_SCHWELLE_PROZENT,
 } from '../core/mehrarbeit';
 import type { ZeitraumPreset } from '../core/mehrarbeit';
 import { SOLL_MINUTEN_PRO_ARBEITSTAG } from '../core/arbeitszeit';
@@ -226,7 +226,7 @@ export function MehrarbeitView({ store, onBack, showToast, heute = new Date() }:
               <div className="mt-0.5 text-[10.5px] text-text-faint">je {fmtStunden(SOLL_MINUTEN_PRO_WOCHE)} h Soll</div>
             </div>
             <div className={kachelCls}>
-              <div className={kachelLabel}>Über Soll</div>
+              <div className={kachelLabel}>&gt; {UEBER_SOLL_SCHWELLE_PROZENT} % über Soll</div>
               <div className={kachelWert}>
                 {a.periodenUeberSoll} <span className="text-[12px] font-normal text-text-muted">von {a.periodenGewertet} {einheitDativ}</span>
               </div>

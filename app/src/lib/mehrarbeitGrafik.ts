@@ -5,7 +5,7 @@
 // 16:9-Grafik (buildMehrarbeitSvg -> PNG). So können Ansicht und Bild nicht auseinanderlaufen.
 
 import type { MehrarbeitAuswertung, MehrarbeitPeriode } from '../core/mehrarbeit';
-import { fmtStunden, fmtDezimal, fmtDatum, SOLL_MINUTEN_PRO_WOCHE } from '../core/mehrarbeit';
+import { fmtStunden, fmtDezimal, fmtDatum, SOLL_MINUTEN_PRO_WOCHE, UEBER_SOLL_SCHWELLE_PROZENT } from '../core/mehrarbeit';
 import { SOLL_MINUTEN_PRO_ARBEITSTAG } from '../core/arbeitszeit';
 
 export interface Rahmen {
@@ -129,7 +129,7 @@ export function buildMehrarbeitSvg(a: MehrarbeitAuswertung, opt: GrafikOptionen)
   // Kopf
   t(64, 92, 'Arbeitszeit: Ist im Vergleich zum Soll', `font-size="40" font-weight="700" fill="${FARBE.text}"`);
   const einheit = a.gruppierung === 'tag' ? 'Tagen' : a.gruppierung === 'woche' ? 'Wochen' : 'Monaten';
-  const ueberSoll = a.periodenGewertet > 0 ? ` · in ${a.periodenUeberSoll} von ${a.periodenGewertet} ${einheit} über Soll` : '';
+  const ueberSoll = a.periodenGewertet > 0 ? ` · in ${a.periodenUeberSoll} von ${a.periodenGewertet} ${einheit} mehr als ${UEBER_SOLL_SCHWELLE_PROZENT} % über Soll` : '';
   const ohneSoll = a.periodenOhneSoll > 0 ? ` (${a.periodenOhneSoll} ohne Soll nicht gezählt)` : '';
   t(64, 134, `${opt.name} · ${fmtDatum(a.von)} – ${fmtDatum(a.bis)}${ueberSoll}${ohneSoll}`,
     `font-size="22" fill="${FARBE.gedaempft}"`);

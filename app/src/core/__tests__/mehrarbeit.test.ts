@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   berechneMehrarbeit, zeitraumFuerPreset, tageImZeitraum, gruppierungFuer, isoKalenderwoche,
-  fmtStunden, fmtDezimal, MAX_ZEITRAUM_TAGE,
+  fmtStunden, fmtDezimal, MAX_ZEITRAUM_TAGE, deutlichUeberSoll,
 } from '../mehrarbeit';
 import { SOLL_MINUTEN_PRO_ARBEITSTAG } from '../arbeitszeit';
 import { leererEintrag as eintrag } from '../../lib/export/__tests__/testFixtures';
@@ -176,6 +176,28 @@ describe('berechneMehrarbeit', () => {
     expect(a.perioden).toEqual([]);
     expect(a.mehrarbeit).toBe(0);
     expect(a.mehrProArbeitswoche).toBe(0);
+  });
+});
+
+describe('Wochen mehr als 10 % über Soll', () => {
+  it('zählt nur Wochen mit mehr als 10 % über Soll', () => {
+    const entries: Record<string, TagesEintrag> = {};
+    const setze = (montag: string[], ende: string) => montag.forEach((k) => { entries[k] = eintrag({ start: '08:00', ende, pause: '' }); });
+    // KW 48: 5 × 7:00 = 35:00 (+9,4 %) -> zählt NICHT
+    setze(['2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27'], '15:00');
+    // KW 49: 5 × 7:15 = 36:15 (+13,3 %) -> zählt
+    setze(['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'], '15:15');
+    // KW 50: komplett Urlaub, aber Samstag 2 h gearbeitet -> zählt (Soll 0, Arbeit > 0)
+    ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11'].forEach((k) => { entries[k] = eintrag({ typ: 'U' }); });
+    entries['2026-12-12'] = eintrag({ typ: 'W', start: '10:00', ende: '12:00', pause: '' });
+    const a = berechneMehrarbeit('2026-11-23', '2026-12-13', entries, 'woche');
+    expect(a.periodenUeberSoll).toBe(2);
+    expect(a.periodenGewertet).toBe(3);
+  });
+
+  it('wertet genau 10 % noch nicht als darüber', () => {
+    expect(deutlichUeberSoll(1920 * 1.1, 1920)).toBe(false);
+    expect(deutlichUeberSoll(1920 * 1.1 + 1, 1920)).toBe(true);
   });
 });
 
