@@ -3,11 +3,27 @@
 Diese Datei existiert, weil Claude sich zwischen Chat-Sitzungen an nichts erinnert. Sie ist das
 Gedächtnis. **Vor Beginn jeder Aufgabe in diesem Projekt: diese Datei lesen.**
 
-**🎉 Stand 08.09.2026: Version 01 ist fertig und als Git-Tag `v0.1.0` eingefroren** (Release-
-Audit bestanden, siehe `PROJEKT_UEBERSICHT.md`). Kein aktiver Entwicklungsauftrag mehr - neue
-Wünsche werden zunächst im Kapitel "V02-Backlog" dort gesammelt, nicht automatisch sofort
-umgesetzt. Diese Checkliste bleibt trotzdem für JEDE Aufgabe verbindlich (Workflow-/
-Technik-Lehren gelten unabhängig vom Entwicklungsstand).
+**Stand 14.12.2026:** V01 (08.09.2026, Tag `v0.1.0`) plus großes Update vom 14.12.2026
+(Mehrarbeit-Auswertung, Teilen-Ziel, Belegerkennung ohne KI, UI-Feinschliff - siehe
+`PROJEKT_UEBERSICHT.md`). Diese Checkliste bleibt für JEDE Aufgabe verbindlich.
+
+**Neu seit 14.12.2026 (bewährt):**
+- **GitHub-Zugriff über die claude.ai-GitHub-Verbindung** (`add_repo` mit `access: push`,
+  danach normal `git push`, `gh run list` für Workflow-Status). Kein PAT mehr nötig - Abschnitt 0
+  gilt nur noch, falls die Verbindung fehlt.
+- **Lokale Sichtprüfung geht doch:** Chromium liegt unter `/opt/pw-browsers`, Python-Playwright
+  ist installiert. Bewährtes Muster: temporäre `review.html` + `src/reviewEntry.tsx`, die `App`
+  mit einem In-Memory-KVStore über `StoreContext.Provider` rendert (kein Appwrite/Login nötig),
+  `npx vite --port 5199`, Screenshots per Playwright, danach beide Dateien wieder löschen (nie
+  committen). Für PWA/Service-Worker/Teilen: `vite build`, `dist` unter `/tmp/site/timesync/`
+  per `python3 -m http.server` ausliefern, Appwrite-Requests im Test per `route.abort()` blocken
+  (App läuft dann im IndexedDB-Fallback). axe-core (npm, außerhalb des Repos) für
+  Barrierefreiheits-Checks.
+- **Belege/Rechnungen des Nutzers NIE ins Repo** (öffentlich!). Für Tests nur anonymisierte
+  Textfassungen (siehe `app/src/core/__tests__/fixtures/`), vorher per `git grep` auf Namen,
+  Adresse, Karten-/Auftragsnummern prüfen.
+- **PDF-Text kann Zeichen aus dem Unicode-Privatbereich enthalten** (U+E000-F8FF, z.B. statt
+  Bindestrich) - beim Parsen als Leerzeichen behandeln (`core/belegRegeln.ts`).
 
 Entstanden am 31.08.2026 nach einer Sitzung, in der Ressourcen unnötig verbraucht wurden
 (viele Live-Testzyklen für einzelne Vermutungen) und zwei Dinge übersehen wurden (ein Bug
@@ -74,11 +90,10 @@ Verifikation >17 Minuten Tool-Zeit gekostet. Konkrete Lehren, künftig verbindli
 - **Immer EIN langer Einzel-Wartezeitraum statt mehrerer kurzer Polling-Durchläufe** - jeder
   Status-Check ist ein Tool-Aufruf, jeder davon kostet. Ein einzelnes `sleep 90` gefolgt von
   einem Check ist fast immer besser als 6x `sleep 15` + Check.
-- **Playwright/Chromium kann NICHT lokal in Claudes Sandbox installiert werden** (Netzwerk-
-  Sperre blockiert den Chrome-Download) - jede visuelle/Screenshot-Verifikation braucht
-  zwingend einen vollen GitHub-Actions-Durchlauf (~60-90s allein für Playwright-Install).
-  Deshalb Screenshot-Verifikation sparsam einsetzen: nur bei echter Unsicherheit über die
-  Diagnose selbst, nicht routinemäßig für jede CSS-/UI-Änderung.
+- **Veraltet (bis 14.12.2026):** "Playwright kann nicht lokal laufen". Der Download per
+  `npx playwright install` ist zwar weiterhin gesperrt, aber ein vorinstalliertes Chromium
+  liegt unter `/opt/pw-browsers` und funktioniert mit Python-Playwright - siehe "Neu seit
+  14.12.2026" oben. Screenshots trotzdem gezielt einsetzen, nicht für jede Kleinigkeit.
 - **Einmalige Diagnose-/Repro-Skripte (nicht Teil der regulären E2E-Suite) MÜSSEN einen
   sicheren Test-Monat treffen, genau wie `navigateToSafeTestMonth()` das für die reguläre
   Suite schon tut - NIEMALS den aktuell angezeigten/echten Monat.** Ein am 05.09.2026 schnell
