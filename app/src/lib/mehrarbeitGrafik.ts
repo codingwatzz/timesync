@@ -5,7 +5,7 @@
 // 16:9-Grafik (buildMehrarbeitSvg -> PNG). So können Ansicht und Bild nicht auseinanderlaufen.
 
 import type { MehrarbeitAuswertung, MehrarbeitPeriode } from '../core/mehrarbeit';
-import { fmtStunden, fmtDezimal, fmtDatum, SOLL_MINUTEN_PRO_WOCHE, UEBER_SOLL_SCHWELLE_PROZENT } from '../core/mehrarbeit';
+import { fmtStunden, fmtDezimal, fmtDatum, kwBereich, SOLL_MINUTEN_PRO_WOCHE, UEBER_SOLL_SCHWELLE_PROZENT } from '../core/mehrarbeit';
 import { SOLL_MINUTEN_PRO_ARBEITSTAG } from '../core/arbeitszeit';
 
 export interface Rahmen {
@@ -131,7 +131,7 @@ export function buildMehrarbeitSvg(a: MehrarbeitAuswertung, opt: GrafikOptionen)
   const einheit = a.gruppierung === 'tag' ? 'Tagen' : a.gruppierung === 'woche' ? 'Wochen' : 'Monaten';
   const ueberSoll = a.periodenGewertet > 0 ? ` · in ${a.periodenUeberSoll} von ${a.periodenGewertet} ${einheit} mehr als ${UEBER_SOLL_SCHWELLE_PROZENT} % über Soll` : '';
   const ohneSoll = a.periodenOhneSoll > 0 ? ` (${a.periodenOhneSoll} ohne Soll nicht gezählt)` : '';
-  t(64, 134, `${opt.name} · ${fmtDatum(a.von)} – ${fmtDatum(a.bis)}${ueberSoll}${ohneSoll}`,
+  t(64, 134, `${opt.name} · ${kwBereich(a.von, a.bis)} (${fmtDatum(a.von)} – ${fmtDatum(a.bis)})${ueberSoll}${ohneSoll}`,
     `font-size="22" fill="${FARBE.gedaempft}"`);
 
   // Kennzahlen-Reihe
@@ -174,6 +174,18 @@ export function buildMehrarbeitSvg(a: MehrarbeitAuswertung, opt: GrafikOptionen)
     if (a.perioden.length <= 16 && b.periode.mehr !== 0) {
       t(b.cx, Math.min(b.istY, b.sollY) - 10, fmtStunden(b.periode.mehr, true),
         `font-size="15" font-weight="600" text-anchor="middle" fill="${b.periode.mehr > 0 ? FARBE.mehrText : FARBE.gedaempft}"`);
+    }
+    if (b.periode.gleittage > 0) {
+      const text = a.gruppierung === 'tag' ? 'Gleittag' : `inkl. ${b.periode.gleittage} Gleittag${b.periode.gleittage !== 1 ? 'e' : ''}`;
+      // Senkrecht im Balken (weiß), wenn er hoch genug ist - waagerecht wäre der Text breiter
+      // als der Balken und auf weißem Grund unsichtbar. Sonst über der Grundlinie, gedämpft.
+      const imBalken = b.basis - b.istY > text.length * 8 + 24;
+      if (imBalken) {
+        const x = b.cx + 5, y = b.basis - 12;
+        t(x, y, text, `font-size="14" font-weight="600" fill="#ffffff" transform="rotate(-90 ${x.toFixed(1)} ${y.toFixed(1)})"`);
+      } else {
+        t(b.cx, b.basis - 12, text, `font-size="13" font-weight="600" text-anchor="middle" fill="${FARBE.gedaempft}"`);
+      }
     }
     if (b.periode.soll === 0 && b.periode.ist === 0 && a.gruppierung !== 'tag') {
       t(b.cx, b.basis - 12, 'frei', `font-size="15" text-anchor="middle" font-style="italic" fill="${FARBE.unterSoll}"`);

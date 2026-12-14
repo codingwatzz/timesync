@@ -38,7 +38,7 @@ describe('mehrarbeitGrafik', () => {
     expect(svg).toContain('über Soll');
     expect(svg).not.toContain('vertraglich');
     expect(svg).toContain('Gleittage = Überstundenabbau');
-    expect(svg).toContain('01.09.2026 – 30.11.2026 · in ');
+    expect(svg).toContain('KW 36–49 (01.09.2026 – 30.11.2026) · in ');
     expect(svg).toContain('mehr als 10 % über Soll');
     expect(svg).toContain('Ø je Arbeitswoche (32:00 h Soll)');
     expect(svg).toContain('Test &lt;&amp;&gt; Person');

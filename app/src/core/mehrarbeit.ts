@@ -192,6 +192,9 @@ export interface MehrarbeitPeriode {
   /** Tage im Homeoffice bzw. extern/vor Ort (siehe arbeitsortDesTages). */
   hoTage: number;
   externTage: number;
+  /** Gleitfrei-Tage in dieser Periode (werden am Balken gekennzeichnet, damit eine Woche mit
+   * Überstundenabbau nicht wie eine "schwache" Woche aussieht). */
+  gleittage: number;
 }
 
 export interface ArbeitsortMonat {
@@ -271,7 +274,7 @@ export function berechneMehrarbeit(
   let gesamtIst = 0, gesamtSoll = 0, arbeitstage = 0, kumuliert = 0;
 
   let aktuellerSchluessel: string | null = null;
-  let akt: { label: string; ersterKey: string; letzterKey: string; ist: number; soll: number; ho: number; ext: number } | null = null;
+  let akt: { label: string; ersterKey: string; letzterKey: string; ist: number; soll: number; ho: number; ext: number; gt: number } | null = null;
   let hoTage = 0, externTage = 0, gleittage = 0;
   const arbeitsortProMonat: ArbeitsortMonat[] = [];
   let monatSchluessel: string | null = null;
@@ -287,7 +290,7 @@ export function berechneMehrarbeit(
     } else {
       langLabel = `${pad(a.getDate())}.${pad(a.getMonth() + 1)}. – ${pad(b.getDate())}.${pad(b.getMonth() + 1)}.${b.getFullYear()}`;
     }
-    perioden.push({ label: akt.label, langLabel, ist: akt.ist, soll: akt.soll, mehr, kumuliert, hoTage: akt.ho, externTage: akt.ext });
+    perioden.push({ label: akt.label, langLabel, ist: akt.ist, soll: akt.soll, mehr, kumuliert, hoTage: akt.ho, externTage: akt.ext, gleittage: akt.gt });
   };
 
   for (const key of keys) {
@@ -316,7 +319,7 @@ export function berechneMehrarbeit(
     if (schluessel !== aktuellerSchluessel) {
       abschliessen();
       aktuellerSchluessel = schluessel;
-      akt = { label, ersterKey: key, letzterKey: key, ist: 0, soll: 0, ho: 0, ext: 0 };
+      akt = { label, ersterKey: key, letzterKey: key, ist: 0, soll: 0, ho: 0, ext: 0, gt: 0 };
     }
     const doO = donnerstagDerWoche(d);
     const mk = `${doO.getFullYear()}-${doO.getMonth()}`;
@@ -328,6 +331,7 @@ export function berechneMehrarbeit(
     const monat = arbeitsortProMonat[arbeitsortProMonat.length - 1];
     if (ort === 'ho') { akt!.ho++; hoTage++; monat.hoTage++; monat.tage++; }
     if (ort === 'extern') { akt!.ext++; externTage++; monat.externTage++; monat.tage++; }
+    if (e.typ === 'G') akt!.gt++;
     akt!.ist += ist;
     akt!.soll += soll;
     akt!.letzterKey = key;
@@ -352,6 +356,15 @@ export function berechneMehrarbeit(
     anzahlTage: keys.length,
     hoTage, externTage, arbeitsortProMonat, gleittage,
   };
+}
+
+/** Kalenderwochen-Bereich, z.B. "KW 36–48" bzw. über den Jahreswechsel "KW 49/2025 – KW 48/2026". */
+export function kwBereich(von: string, bis: string): string {
+  if (!von || !bis || bis < von) return '';
+  const a = isoKalenderwoche(parseKey(von)), b = isoKalenderwoche(parseKey(bis));
+  if (a.jahr === b.jahr && a.kw === b.kw) return `KW ${a.kw}`;
+  if (a.jahr === b.jahr) return `KW ${a.kw}–${b.kw}`;
+  return `KW ${a.kw}/${a.jahr} – KW ${b.kw}/${b.jahr}`;
 }
 
 /** Minuten -> "52:30" bzw. mit Vorzeichen "+52:30" / "−3:15" (echtes Minuszeichen). Stunden

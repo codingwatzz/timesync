@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { AlertTriangle, ArrowLeft, ImageDown, Loader2 } from 'lucide-react';
 import {
   ZEITRAUM_PRESETS, berechneMehrarbeit, zeitraumFuerPreset, fmtStunden, fmtDezimal, fmtDatum,
-  MAX_ZEITRAUM_TAGE, SOLL_MINUTEN_PRO_WOCHE, parseKey, UEBER_SOLL_SCHWELLE_PROZENT,
+  MAX_ZEITRAUM_TAGE, SOLL_MINUTEN_PRO_WOCHE, parseKey, UEBER_SOLL_SCHWELLE_PROZENT, kwBereich,
 } from '../core/mehrarbeit';
 import type { ZeitraumPreset } from '../core/mehrarbeit';
 import { SOLL_MINUTEN_PRO_ARBEITSTAG } from '../core/arbeitszeit';
@@ -145,7 +145,7 @@ export function MehrarbeitView({ store, onBack, showToast, heute = new Date() }:
       <div id="mehrarbeitZeitraum" className="mt-3 font-mono text-xs text-text-muted">
         {ungueltig
           ? 'Bitte einen gültigen Zeitraum wählen („Bis“ nach „Von“, spätestens gestern).'
-          : `${fmtDatum(von)} – ${fmtDatum(bis)} · ${a.perioden.length} ${a.perioden.length === 1 ? einheit : einheitPlural}`
+          : `${kwBereich(von, bis)} · ${fmtDatum(von)} – ${fmtDatum(bis)} · ${a.perioden.length} ${a.perioden.length === 1 ? einheit : einheitPlural}`
             + (a.periodenOhneSoll > 0 && !loading ? `, davon ${a.periodenOhneSoll} ohne Soll (${a.gruppierung === 'tag' ? 'Wochenende/frei' : 'Urlaub/krank/frei'})` : '')
             + (a.anzahlTage >= MAX_ZEITRAUM_TAGE ? ' (auf 2 Jahre begrenzt)' : '')}
       </div>
@@ -263,6 +263,9 @@ export function MehrarbeitView({ store, onBack, showToast, heute = new Date() }:
                       )}
                     </>
                   )}
+                  {b.periode.gleittage > 0 && (
+                    <text x={b.cx} y={b.basis - 4} textAnchor="middle" fontSize={8} fontWeight={700} className={b.basis - b.istY > 14 ? 'fill-text-on-accent' : 'fill-text-faint'}>G</text>
+                  )}
                   {b.periode.soll === 0 && b.periode.ist === 0 && a.gruppierung !== 'tag' && (
                     <text x={b.cx} y={b.basis - 6} textAnchor="middle" fontSize={8} fontStyle="italic" className="fill-text-faint">frei</text>
                   )}
@@ -277,6 +280,7 @@ export function MehrarbeitView({ store, onBack, showToast, heute = new Date() }:
               <span className="flex items-center gap-1.5"><span className="inline-block size-2.5 rounded-sm bg-primary" />bis Soll</span>
               <span className="flex items-center gap-1.5"><span className="inline-block size-2.5 rounded-sm bg-warning" />Mehrarbeit</span>
               <span className="flex items-center gap-1.5"><span className="inline-block h-[3px] w-3.5 rounded-sm bg-text" />Soll</span>
+              {a.gleittage > 0 && <span className="flex items-center gap-1.5"><span className="font-bold text-text">G</span>= enthält Gleittag (Überstundenabbau)</span>}
             </div>
           </section>
 
@@ -402,6 +406,7 @@ export function MehrarbeitView({ store, onBack, showToast, heute = new Date() }:
                   <span className="font-semibold text-text">{p.label}</span>
                   {a.gruppierung !== 'tag' && <span className="block text-[10.5px] text-text-faint">{p.langLabel}</span>}
                   {p.soll === 0 && p.ist === 0 && a.gruppierung !== 'tag' && <span className="block text-[10.5px] text-text-faint">ohne Soll – nicht gezählt</span>}
+                  {p.gleittage > 0 && <span className="block text-[10.5px] text-text-faint">{a.gruppierung === 'tag' ? 'Gleittag' : `inkl. ${p.gleittage} Gleittag${p.gleittage !== 1 ? 'e' : ''}`}</span>}
                 </span>
                 <span className="text-right text-text">{fmtStunden(p.ist)}</span>
                 <span className="text-right text-text-muted">{fmtStunden(p.soll)}</span>

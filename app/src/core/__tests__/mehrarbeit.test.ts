@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   berechneMehrarbeit, zeitraumFuerPreset, tageImZeitraum, gruppierungFuer, isoKalenderwoche,
-  fmtStunden, fmtDezimal, MAX_ZEITRAUM_TAGE, deutlichUeberSoll,
+  fmtStunden, fmtDezimal, MAX_ZEITRAUM_TAGE, deutlichUeberSoll, kwBereich,
 } from '../mehrarbeit';
 import { SOLL_MINUTEN_PRO_ARBEITSTAG } from '../arbeitszeit';
 import { leererEintrag as eintrag } from '../../lib/export/__tests__/testFixtures';
@@ -112,6 +112,7 @@ describe('berechneMehrarbeit', () => {
     expect(a.gesamtSoll).toBe(5 * SOLL_MINUTEN_PRO_ARBEITSTAG);
     expect(a.mehrarbeit).toBe(4 * 480 - 5 * SOLL_MINUTEN_PRO_ARBEITSTAG); // +6:24 statt +12:48
     expect(a.gleittage).toBe(1);
+    expect(a.perioden[4].gleittage).toBe(1);
     expect(a.tageOhneZeit).toEqual([]); // Gleittag ohne Zeit ist kein vergessener Tag
   });
 
@@ -222,6 +223,14 @@ describe('Homeoffice / extern', () => {
     expect(a.arbeitsortProMonat).toEqual([
       { label: 'Dezember 2026', hoTage: 2, externTage: 3, tage: 5 },
     ]);
+  });
+});
+
+describe('kwBereich', () => {
+  it('nennt die Kalenderwochen des Zeitraums', () => {
+    expect(kwBereich('2026-08-31', '2026-11-29')).toBe('KW 36–48');
+    expect(kwBereich('2026-12-07', '2026-12-13')).toBe('KW 50');
+    expect(kwBereich('2025-12-01', '2026-11-29')).toBe('KW 49/2025 – KW 48/2026');
   });
 });
 

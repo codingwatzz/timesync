@@ -301,6 +301,8 @@ vertraglich vereinbart gearbeitet wurde - nicht "Soll erfüllt?".
   arbeitsortDesTages`: extern = Typ A mit ho=false (auch ohne Zeit) bzw. jeder Tag mit Zeit
   und ho=false; Homeoffice NUR mit erfasster Zeit (ho=true ist Vorbelegung jedes Tages).
   Bewusst nicht im PNG (das bleibt bei der Mehrarbeit).
+- Zeitraum wird zusätzlich als KW-Bereich angezeigt ("KW 36–48", `kwBereich`). Perioden mit
+  Gleittag sind markiert (Bild: "inkl. 1 Gleittag" senkrecht im Balken; Ansicht: "G").
 - "Als Bild speichern": 16:9-PNG (1600×900 @2x, heller Hintergrund) mit Kennzahlen,
   Ist/Soll-Balken und aufsummierter Mehrarbeit - komplett im Browser erzeugt.
 - Code: `core/mehrarbeit.ts` (Berechnung, Presets), `lib/mehrarbeitGrafik.ts` (gemeinsame
