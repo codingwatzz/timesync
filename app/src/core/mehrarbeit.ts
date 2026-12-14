@@ -43,6 +43,7 @@ export const SOLL_MINUTEN_PRO_WOCHE = 5 * SOLL_MINUTEN_PRO_ARBEITSTAG;
 export const MAX_ZEITRAUM_TAGE = 731;
 
 const MONATE_KURZ = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+const MONATE_LANG = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 const WOCHENTAGE_KURZ = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 
 function keyVon(d: Date): string {
@@ -154,6 +155,33 @@ export interface MehrarbeitPeriode {
   mehr: number;  // ist - soll, Minuten (kann negativ sein)
   /** Aufsummierte Mehrarbeit bis einschließlich dieser Periode. */
   kumuliert: number;
+  /** Tage im Homeoffice bzw. extern/vor Ort (siehe arbeitsortDesTages). */
+  hoTage: number;
+  externTage: number;
+}
+
+export interface ArbeitsortMonat {
+  label: string;
+  hoTage: number;
+  externTage: number;
+  /** hoTage + externTage */
+  tage: number;
+}
+
+/**
+ * Arbeitsort eines Tages für die Homeoffice-/Extern-Statistik (Nutzerwunsch 14.12.2026):
+ * - 'extern': Arbeitstag (Typ A) mit ho=false - wie der "Vor Ort"-Zähler der Monatsansicht.
+ *   Zählt auch ohne erfasste Zeit (ho=false ist eine bewusste Eingabe), außerdem jeder andere
+ *   Tag (z.B. Wochenende) mit Arbeitszeit und ho=false (Reise).
+ * - 'ho': Tag mit erfasster Arbeitszeit und ho=true. OHNE erfasste Zeit zählt ein Tag NICHT
+ *   als Homeoffice, weil emptyEntry() ho=true für jeden Tag vorbelegt - ein vergessener Tag
+ *   würde die Homeoffice-Quote sonst künstlich erhöhen.
+ * - null: kein Arbeitstag (Urlaub, Krank, frei, Wochenende ohne Arbeit, nicht erfasst).
+ */
+export function arbeitsortDesTages(e: TagesEintrag, ist: number): 'ho' | 'extern' | null {
+  if (!e.ho && (e.typ === 'A' || ist > 0)) return 'extern';
+  if (e.ho && ist > 0) return 'ho';
+  return null;
 }
 
 export interface MehrarbeitAuswertung {
@@ -187,6 +215,10 @@ export interface MehrarbeitAuswertung {
    * Zahl im Gespräch kleiner macht als sie ist. */
   tageOhneZeit: string[];
   anzahlTage: number;
+  hoTage: number;
+  externTage: number;
+  /** Homeoffice-/Extern-Tage je Kalendermonat (unabhängig von der Balken-Einteilung). */
+  arbeitsortProMonat: ArbeitsortMonat[];
 }
 
 export function berechneMehrarbeit(
@@ -200,7 +232,10 @@ export function berechneMehrarbeit(
   let gesamtIst = 0, gesamtSoll = 0, arbeitstage = 0, kumuliert = 0;
 
   let aktuellerSchluessel: string | null = null;
-  let akt: { label: string; ersterKey: string; letzterKey: string; ist: number; soll: number } | null = null;
+  let akt: { label: string; ersterKey: string; letzterKey: string; ist: number; soll: number; ho: number; ext: number } | null = null;
+  let hoTage = 0, externTage = 0;
+  const arbeitsortProMonat: ArbeitsortMonat[] = [];
+  let monatSchluessel: string | null = null;
 
   const abschliessen = () => {
     if (!akt) return;
@@ -213,7 +248,7 @@ export function berechneMehrarbeit(
     } else {
       langLabel = `${pad(a.getDate())}.${pad(a.getMonth() + 1)}. – ${pad(b.getDate())}.${pad(b.getMonth() + 1)}.${b.getFullYear()}`;
     }
-    perioden.push({ label: akt.label, langLabel, ist: akt.ist, soll: akt.soll, mehr, kumuliert });
+    perioden.push({ label: akt.label, langLabel, ist: akt.ist, soll: akt.soll, mehr, kumuliert, hoTage: akt.ho, externTage: akt.ext });
   };
 
   for (const key of keys) {
@@ -240,8 +275,17 @@ export function berechneMehrarbeit(
     if (schluessel !== aktuellerSchluessel) {
       abschliessen();
       aktuellerSchluessel = schluessel;
-      akt = { label, ersterKey: key, letzterKey: key, ist: 0, soll: 0 };
+      akt = { label, ersterKey: key, letzterKey: key, ist: 0, soll: 0, ho: 0, ext: 0 };
     }
+    const mk = `${d.getFullYear()}-${d.getMonth()}`;
+    if (mk !== monatSchluessel) {
+      monatSchluessel = mk;
+      arbeitsortProMonat.push({ label: `${MONATE_LANG[d.getMonth()]} ${d.getFullYear()}`, hoTage: 0, externTage: 0, tage: 0 });
+    }
+    const ort = arbeitsortDesTages(e, ist);
+    const monat = arbeitsortProMonat[arbeitsortProMonat.length - 1];
+    if (ort === 'ho') { akt!.ho++; hoTage++; monat.hoTage++; monat.tage++; }
+    if (ort === 'extern') { akt!.ext++; externTage++; monat.externTage++; monat.tage++; }
     akt!.ist += ist;
     akt!.soll += soll;
     akt!.letzterKey = key;
@@ -264,6 +308,7 @@ export function berechneMehrarbeit(
     periodenOhneSoll: ohneSoll,
     tageOhneZeit,
     anzahlTage: keys.length,
+    hoTage, externTage, arbeitsortProMonat,
   };
 }
 

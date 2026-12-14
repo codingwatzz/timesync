@@ -60,6 +60,10 @@ export function MehrarbeitView({ store, onBack, showToast, heute = new Date() }:
   // Tages-Labels ("Mo 07.12.") sind für 7 Balken auf Handybreite zu lang -> "Mo 07".
   const kurzLabel = (l: string) => (a.gruppierung === 'tag' ? l.slice(0, 5) : l);
   const zeigeWerte = !loading && !error && !ungueltig;
+  const ortTage = a.hoTage + a.externTage;
+  const pctTage = (n: number, von: number) => `${fmtDezimal(von > 0 ? (n / von) * 100 : 0, 0)} %`;
+  const ortProzent = (n: number) => pctTage(n, ortTage);
+  const maxOrtTage = Math.max(1, ...a.perioden.map((p) => p.hoTage + p.externTage));
   const positiv = a.mehrarbeit >= 0;
 
   async function handleBild() {
@@ -275,6 +279,75 @@ export function MehrarbeitView({ store, onBack, showToast, heute = new Date() }:
                 </g>
               ))}
             </svg>
+          </section>
+
+          <section id="arbeitsortSection" className="mt-3 rounded-2xl border border-border bg-surface px-4 pb-3 pt-3.5">
+            <h3 className="m-0 text-sm font-semibold text-text">Homeoffice &amp; extern</h3>
+            <div className="mt-2.5 grid grid-cols-2 gap-2">
+              <div className="rounded-xl bg-surface-2 px-3 py-2.5">
+                <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-text-muted">
+                  <span className="inline-block size-2.5 rounded-sm bg-primary" />Homeoffice
+                </div>
+                <div id="hoTageGesamt" className="mt-0.5 font-mono text-[17px] font-bold text-text">
+                  {a.hoTage} <span className="text-[12px] font-normal text-text-muted">Tage</span>
+                </div>
+                <div className="text-[12px] text-text-muted">{ortProzent(a.hoTage)} der Arbeitstage</div>
+              </div>
+              <div className="rounded-xl bg-surface-2 px-3 py-2.5">
+                <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-text-muted">
+                  <span className="inline-block size-2.5 rounded-sm bg-info" />Extern / vor Ort
+                </div>
+                <div id="externTageGesamt" className="mt-0.5 font-mono text-[17px] font-bold text-text">
+                  {a.externTage} <span className="text-[12px] font-normal text-text-muted">Tage</span>
+                </div>
+                <div className="text-[12px] text-text-muted">{ortProzent(a.externTage)} der Arbeitstage</div>
+              </div>
+            </div>
+
+            {a.gruppierung !== 'tag' && a.perioden.length > 1 && (
+              <div className="mt-3.5 flex flex-col gap-1.5">
+                <div className="text-[11px] text-text-muted">Tage je {einheit}</div>
+                {a.perioden.map((p, i) => {
+                  const summe = p.hoTage + p.externTage;
+                  return (
+                    <div key={i} className="flex items-center gap-2 text-[11.5px]">
+                      <span className="w-12 flex-shrink-0 text-text-muted">{p.label}</span>
+                      <span className="flex h-3.5 flex-1 overflow-hidden rounded bg-surface-2" aria-hidden="true">
+                        <span className="h-full bg-primary" style={{ width: `${(p.hoTage / maxOrtTage) * 100}%` }} />
+                        <span className="h-full bg-info" style={{ width: `${(p.externTage / maxOrtTage) * 100}%` }} />
+                      </span>
+                      <span className="w-[74px] flex-shrink-0 text-right font-mono text-text">
+                        {summe === 0 ? <span className="text-text-faint">–</span> : <>{p.hoTage} <span className="text-text-faint">/</span> {p.externTage}</>}
+                      </span>
+                    </div>
+                  );
+                })}
+                <div className="text-right text-[10.5px] text-text-faint">Homeoffice / extern</div>
+              </div>
+            )}
+
+            <div className="mt-3.5 overflow-hidden rounded-xl border border-border">
+              <div className="grid grid-cols-[1.6fr_1fr_1fr] border-b border-border bg-surface-2 px-3 py-2 text-[10px] uppercase tracking-wide text-text-muted">
+                <span>Monat</span><span className="text-right">Homeoffice</span><span className="text-right">Extern</span>
+              </div>
+              {a.arbeitsortProMonat.map((m) => (
+                <div key={m.label} className="grid grid-cols-[1.6fr_1fr_1fr] items-baseline border-b border-surface-2 px-3 py-2 text-[12.5px] last:border-b-0">
+                  <span className="text-text">{m.label}</span>
+                  <span className="text-right font-mono text-text">
+                    {m.tage ? `${pctTage(m.hoTage, m.tage)}` : '–'}
+                    <span className="block text-[10.5px] text-text-faint">{m.hoTage} Tage</span>
+                  </span>
+                  <span className="text-right font-mono text-text">
+                    {m.tage ? `${pctTage(m.externTage, m.tage)}` : '–'}
+                    <span className="block text-[10.5px] text-text-faint">{m.externTage} Tage</span>
+                  </span>
+                </div>
+              ))}
+            </div>
+            <p className="m-0 mt-2 text-[10.5px] leading-relaxed text-text-faint">
+              Gezählt werden Tage mit erfasster Arbeitszeit (Homeoffice) bzw. Arbeitstage mit „nicht
+              Homeoffice“ (extern). Urlaub, Krank und freie Tage zählen nicht mit.
+            </p>
           </section>
 
           <button

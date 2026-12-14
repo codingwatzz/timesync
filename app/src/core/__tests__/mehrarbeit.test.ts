@@ -160,6 +160,30 @@ describe('berechneMehrarbeit', () => {
   });
 });
 
+describe('Homeoffice / extern', () => {
+  it('zählt Homeoffice nur mit erfasster Zeit, extern auch ohne', () => {
+    const zeit = { start: '08:00', ende: '16:00', pause: '' };
+    const entries: Record<string, TagesEintrag> = {
+      '2026-11-30': eintrag({ ...zeit, ho: true }),
+      '2026-12-01': eintrag({ ...zeit, ho: true }),
+      '2026-12-02': eintrag({ ...zeit, ho: false }),
+      '2026-12-03': eintrag({ ho: false }),           // extern ohne Zeit (z.B. Reisetag)
+      '2026-12-04': eintrag({ ho: true }),            // vergessen -> weder noch
+      '2026-12-05': eintrag({ typ: 'W', ...zeit, ho: false }), // Samstag unterwegs
+      '2026-12-07': eintrag({ typ: 'U', ho: true }),  // Urlaub -> zählt nicht
+    };
+    const a = berechneMehrarbeit('2026-11-30', '2026-12-13', entries, 'woche');
+    expect(a.hoTage).toBe(2);
+    expect(a.externTage).toBe(3);
+    expect(a.perioden[0]).toMatchObject({ hoTage: 2, externTage: 3 });
+    expect(a.perioden[1]).toMatchObject({ hoTage: 0, externTage: 0 });
+    expect(a.arbeitsortProMonat).toEqual([
+      { label: 'November 2026', hoTage: 1, externTage: 0, tage: 1 },
+      { label: 'Dezember 2026', hoTage: 1, externTage: 3, tage: 4 },
+    ]);
+  });
+});
+
 describe('Formatierung', () => {
   it('formatiert Stunden mit Vorzeichen', () => {
     expect(fmtStunden(3150, true)).toBe('+52:30');

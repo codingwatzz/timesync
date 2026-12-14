@@ -285,6 +285,11 @@ vertraglich vereinbart gearbeitet wurde - nicht "Soll erfüllt?".
   ansicht) zählen bei "über Soll: X von Y" nicht mit und werden als "frei" markiert. Der
   Durchschnitt ist "Ø je Arbeitswoche" = Mehrarbeit je 32 h Soll (nicht je Kalenderwoche),
   damit Urlaubstage/angebrochene Wochen ihn nicht verwässern (Nutzer-Rückfrage 14.12.2026).
+- Abschnitt "Homeoffice & extern": Tage gesamt + Anteil, Tage je Balken-Zeiteinheit
+  (Woche/Monat) und Tabelle je Kalendermonat mit %. Regel `core/mehrarbeit.ts::
+  arbeitsortDesTages`: extern = Typ A mit ho=false (auch ohne Zeit) bzw. jeder Tag mit Zeit
+  und ho=false; Homeoffice NUR mit erfasster Zeit (ho=true ist Vorbelegung jedes Tages).
+  Bewusst nicht im PNG (das bleibt bei der Mehrarbeit).
 - "Als Bild speichern": 16:9-PNG (1600×900 @2x, heller Hintergrund) mit Kennzahlen,
   Ist/Soll-Balken und aufsummierter Mehrarbeit - komplett im Browser erzeugt.
 - Code: `core/mehrarbeit.ts` (Berechnung, Presets), `lib/mehrarbeitGrafik.ts` (gemeinsame

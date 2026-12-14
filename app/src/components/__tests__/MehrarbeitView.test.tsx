@@ -33,6 +33,9 @@ describe('MehrarbeitView', () => {
     // Sa/So ohne Arbeit zählen nicht bei "X von Y"
     expect(screen.getByText(/von 5 Tagen/)).toBeInTheDocument();
     expect(document.getElementById('mehrarbeitOhneSollHinweis')?.textContent).toContain('2 ohne Soll');
+    // testFixtures: ho=false -> alle 5 Tage extern
+    expect(document.getElementById('externTageGesamt')?.textContent).toContain('5');
+    expect(document.getElementById('hoTageGesamt')?.textContent).toContain('0');
   });
 
   it('warnt vor Arbeitstagen ohne erfasste Zeit', async () => {
