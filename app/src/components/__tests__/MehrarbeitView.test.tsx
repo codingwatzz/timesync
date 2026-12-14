@@ -30,6 +30,9 @@ describe('MehrarbeitView', () => {
     await waitFor(() => expect(document.getElementById('mehrarbeitSumme')?.textContent).toContain('+8:00'));
     expect(screen.getByText(/07\.12\.2026 – 13\.12\.2026/)).toBeInTheDocument();
     expect(document.getElementById('mehrarbeitOhneZeitWarn')).toBeNull();
+    // Sa/So ohne Arbeit zählen nicht bei "X von Y"
+    expect(screen.getByText(/von 5 Tagen/)).toBeInTheDocument();
+    expect(document.getElementById('mehrarbeitOhneSollHinweis')?.textContent).toContain('2 ohne Soll');
   });
 
   it('warnt vor Arbeitstagen ohne erfasste Zeit', async () => {

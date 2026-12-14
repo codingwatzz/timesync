@@ -5,7 +5,7 @@
 // 16:9-Grafik (buildMehrarbeitSvg -> PNG). So können Ansicht und Bild nicht auseinanderlaufen.
 
 import type { MehrarbeitAuswertung, MehrarbeitPeriode } from '../core/mehrarbeit';
-import { fmtStunden, fmtDezimal, fmtDatum } from '../core/mehrarbeit';
+import { fmtStunden, fmtDezimal, fmtDatum, SOLL_MINUTEN_PRO_WOCHE } from '../core/mehrarbeit';
 import { SOLL_MINUTEN_PRO_ARBEITSTAG } from '../core/arbeitszeit';
 
 export interface Rahmen {
@@ -128,8 +128,10 @@ export function buildMehrarbeitSvg(a: MehrarbeitAuswertung, opt: GrafikOptionen)
 
   // Kopf
   t(64, 92, 'Arbeitszeit: Ist im Vergleich zum vertraglichen Soll', `font-size="40" font-weight="700" fill="${FARBE.text}"`);
-  const einheit = a.gruppierung === 'tag' ? 'Tage' : a.gruppierung === 'woche' ? 'Wochen' : 'Monate';
-  t(64, 134, `${opt.name} · ${fmtDatum(a.von)} – ${fmtDatum(a.bis)} · ${a.perioden.length} ${einheit}`,
+  const einheit = a.gruppierung === 'tag' ? 'Tagen' : a.gruppierung === 'woche' ? 'Wochen' : 'Monaten';
+  const ueberSoll = a.periodenGewertet > 0 ? ` · in ${a.periodenUeberSoll} von ${a.periodenGewertet} ${einheit} über Soll` : '';
+  const ohneSoll = a.periodenOhneSoll > 0 ? ` (${a.periodenOhneSoll} ohne Soll nicht gezählt)` : '';
+  t(64, 134, `${opt.name} · ${fmtDatum(a.von)} – ${fmtDatum(a.bis)}${ueberSoll}${ohneSoll}`,
     `font-size="22" fill="${FARBE.gedaempft}"`);
 
   // Kennzahlen-Reihe
@@ -137,7 +139,7 @@ export function buildMehrarbeitSvg(a: MehrarbeitAuswertung, opt: GrafikOptionen)
     { wert: `${fmtStunden(a.mehrarbeit, true)} h`, label: 'Mehrarbeit gesamt', farbe: FARBE.mehrText },
     { wert: a.gesamtSoll > 0 ? `${a.prozent >= 0 ? '+' : '−'}${fmtDezimal(Math.abs(a.prozent))} %` : '–', label: 'über dem vertraglichen Soll', farbe: FARBE.text },
     { wert: fmtDezimal(a.zusaetzlicheArbeitstage), label: `zusätzliche Arbeitstage (à ${fmtStunden(SOLL_MINUTEN_PRO_ARBEITSTAG)} h)`, farbe: FARBE.text },
-    { wert: `${fmtStunden(a.mehrProWoche, true)} h`, label: 'Mehrarbeit pro Woche (Ø)', farbe: FARBE.text },
+    { wert: `${fmtStunden(a.mehrProArbeitswoche, true)} h`, label: `Ø je Arbeitswoche (${fmtStunden(SOLL_MINUTEN_PRO_WOCHE)} h Soll)`, farbe: FARBE.text },
   ];
   const kpiBreite = (W - 128) / kpis.length;
   kpis.forEach((k, i) => {
@@ -172,6 +174,9 @@ export function buildMehrarbeitSvg(a: MehrarbeitAuswertung, opt: GrafikOptionen)
     if (a.perioden.length <= 16 && b.periode.mehr !== 0) {
       t(b.cx, Math.min(b.istY, b.sollY) - 10, fmtStunden(b.periode.mehr, true),
         `font-size="15" font-weight="600" text-anchor="middle" fill="${b.periode.mehr > 0 ? FARBE.mehrText : FARBE.gedaempft}"`);
+    }
+    if (b.periode.soll === 0 && b.periode.ist === 0 && a.gruppierung !== 'tag') {
+      t(b.cx, b.basis - 12, 'frei', `font-size="15" text-anchor="middle" font-style="italic" fill="${FARBE.unterSoll}"`);
     }
     if (i % g1.labelJedes === 0) t(b.cx, b.basis + 28, b.label, `font-size="16" text-anchor="middle" fill="${FARBE.gedaempft}"`);
   });

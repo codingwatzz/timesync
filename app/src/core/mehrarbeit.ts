@@ -35,6 +35,9 @@ export const ZEITRAUM_PRESETS: { id: ZeitraumPreset; label: string }[] = [
   { id: 'eigener', label: 'Eigener Zeitraum' },
 ];
 
+/** Soll einer vollen Arbeitswoche (5 × 6:24 h = 32 h). */
+export const SOLL_MINUTEN_PRO_WOCHE = 5 * SOLL_MINUTEN_PRO_ARBEITSTAG;
+
 /** Obergrenze für einen (eigenen) Zeitraum - jeder Tag ist ein eigener Speicher-Abruf. Zwei
  * Jahre sind weit über dem, was in einem Gespräch sinnvoll gezeigt wird. */
 export const MAX_ZEITRAUM_TAGE = 731;
@@ -166,11 +169,19 @@ export interface MehrarbeitAuswertung {
   prozent: number;
   /** Mehrarbeit umgerechnet in vertragliche Arbeitstage à 6:24 h. */
   zusaetzlicheArbeitstage: number;
-  /** Mehrarbeit je 7 Kalendertage im Zeitraum (Ø pro Woche). */
-  mehrProWoche: number;
+  /** Ø Mehrarbeit je voller Arbeitswoche (= je 5 × 6:24 h = 32 h Soll). Bezogen auf das Soll
+   * statt auf Kalenderwochen, damit Urlaubs-/Krank-/Feiertage und angebrochene Wochen am Rand
+   * des Zeitraums den Durchschnitt nicht verwässern (Nutzer-Rückfrage 14.12.2026). */
+  mehrProArbeitswoche: number;
   arbeitstage: number;
   /** Perioden mit Ist > Soll. */
   periodenUeberSoll: number;
+  /** Perioden, die für "X von Y über Soll" zählen: alle außer solchen ohne Soll UND ohne
+   * Arbeit (komplett Urlaub/krank/frei bzw. Wochenende) - die würden Y sonst künstlich
+   * erhöhen. */
+  periodenGewertet: number;
+  /** Anzahl der dabei ausgelassenen Perioden (Soll 0, Ist 0). */
+  periodenOhneSoll: number;
   /** Arbeitstage (Typ A) ohne jede erfasste Arbeitszeit - zählen mit 0 h und drücken damit
    * die Mehrarbeit. Wird in der Ansicht als Hinweis gezeigt, damit nichts Vergessenes die
    * Zahl im Gespräch kleiner macht als sie ist. */
@@ -240,14 +251,17 @@ export function berechneMehrarbeit(
   abschliessen();
 
   const mehrarbeit = gesamtIst - gesamtSoll;
+  const ohneSoll = perioden.filter((p) => p.soll === 0 && p.ist === 0).length;
   return {
     von, bis, gruppierung: gr, perioden,
     gesamtIst, gesamtSoll, mehrarbeit,
     prozent: gesamtSoll > 0 ? (mehrarbeit / gesamtSoll) * 100 : 0,
     zusaetzlicheArbeitstage: mehrarbeit / SOLL_MINUTEN_PRO_ARBEITSTAG,
-    mehrProWoche: keys.length > 0 ? mehrarbeit / (keys.length / 7) : 0,
+    mehrProArbeitswoche: gesamtSoll > 0 ? mehrarbeit / (gesamtSoll / SOLL_MINUTEN_PRO_WOCHE) : 0,
     arbeitstage,
     periodenUeberSoll: perioden.filter((p) => p.mehr > 0).length,
+    periodenGewertet: perioden.length - ohneSoll,
+    periodenOhneSoll: ohneSoll,
     tageOhneZeit,
     anzahlTage: keys.length,
   };

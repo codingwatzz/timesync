@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { AlertTriangle, ArrowLeft, ImageDown, Loader2 } from 'lucide-react';
 import {
   ZEITRAUM_PRESETS, berechneMehrarbeit, zeitraumFuerPreset, fmtStunden, fmtDezimal, fmtDatum,
-  MAX_ZEITRAUM_TAGE,
+  MAX_ZEITRAUM_TAGE, SOLL_MINUTEN_PRO_WOCHE,
 } from '../core/mehrarbeit';
 import type { ZeitraumPreset } from '../core/mehrarbeit';
 import { SOLL_MINUTEN_PRO_ARBEITSTAG } from '../core/arbeitszeit';
@@ -138,6 +138,7 @@ export function MehrarbeitView({ store, onBack, showToast, heute = new Date() }:
         {ungueltig
           ? 'Bitte einen gültigen Zeitraum wählen („Bis“ nach „Von“, spätestens gestern).'
           : `${fmtDatum(von)} – ${fmtDatum(bis)} · ${a.perioden.length} ${a.perioden.length === 1 ? einheit : einheitPlural}`
+            + (a.periodenOhneSoll > 0 && !loading ? `, davon ${a.periodenOhneSoll} ohne Soll (${a.gruppierung === 'tag' ? 'Wochenende/frei' : 'Urlaub/krank/frei'})` : '')
             + (a.anzahlTage >= MAX_ZEITRAUM_TAGE ? ' (auf 2 Jahre begrenzt)' : '')}
       </div>
 
@@ -181,14 +182,20 @@ export function MehrarbeitView({ store, onBack, showToast, heute = new Date() }:
               <div className={kachelWert}>{fmtStunden(a.gesamtSoll)} h</div>
             </div>
             <div className={kachelCls}>
-              <div className={kachelLabel}>Ø pro Woche</div>
-              <div className={kachelWert}>{fmtStunden(a.mehrProWoche, true)} h</div>
+              <div className={kachelLabel}>Ø je Arbeitswoche</div>
+              <div className={kachelWert}>{fmtStunden(a.mehrProArbeitswoche, true)} h</div>
+              <div className="mt-0.5 text-[10.5px] text-text-faint">je {fmtStunden(SOLL_MINUTEN_PRO_WOCHE)} h Soll</div>
             </div>
             <div className={kachelCls}>
               <div className={kachelLabel}>Über Soll</div>
               <div className={kachelWert}>
-                {a.periodenUeberSoll} <span className="text-[12px] font-normal text-text-muted">von {a.perioden.length} {einheitDativ}</span>
+                {a.periodenUeberSoll} <span className="text-[12px] font-normal text-text-muted">von {a.periodenGewertet} {einheitDativ}</span>
               </div>
+              {a.periodenOhneSoll > 0 && (
+                <div id="mehrarbeitOhneSollHinweis" className="mt-0.5 text-[10.5px] text-text-faint">
+                  {a.periodenOhneSoll} ohne Soll nicht gezählt
+                </div>
+              )}
             </div>
           </section>
 
@@ -230,6 +237,9 @@ export function MehrarbeitView({ store, onBack, showToast, heute = new Date() }:
                         <rect x={b.x + 0.75} y={b.sollY} width={Math.max(0, b.w - 1.5)} height={b.istY - b.sollY} fill="none" className="stroke-text-faint" strokeWidth={1.25} strokeDasharray="3 2" />
                       )}
                     </>
+                  )}
+                  {b.periode.soll === 0 && b.periode.ist === 0 && a.gruppierung !== 'tag' && (
+                    <text x={b.cx} y={b.basis - 6} textAnchor="middle" fontSize={8} fontStyle="italic" className="fill-text-faint">frei</text>
                   )}
                   <line x1={b.x - 2} x2={b.x + b.w + 2} y1={b.sollY} y2={b.sollY} className="stroke-text" strokeWidth={2} strokeLinecap="round" />
                   {i % g1.labelJedes === 0 && (
@@ -287,6 +297,7 @@ export function MehrarbeitView({ store, onBack, showToast, heute = new Date() }:
                 <span className="font-sans">
                   <span className="font-semibold text-text">{p.label}</span>
                   {a.gruppierung !== 'tag' && <span className="block text-[10.5px] text-text-faint">{p.langLabel}</span>}
+                  {p.soll === 0 && p.ist === 0 && a.gruppierung !== 'tag' && <span className="block text-[10.5px] text-text-faint">ohne Soll – nicht gezählt</span>}
                 </span>
                 <span className="text-right text-text">{fmtStunden(p.ist)}</span>
                 <span className="text-right text-text-muted">{fmtStunden(p.soll)}</span>

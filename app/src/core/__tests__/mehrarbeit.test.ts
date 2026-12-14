@@ -76,7 +76,9 @@ describe('berechneMehrarbeit', () => {
     expect(a.mehrarbeit).toBe(8 * 60);
     expect(a.prozent).toBeCloseTo(25);
     expect(a.zusaetzlicheArbeitstage).toBeCloseTo(480 / 384);
-    expect(a.mehrProWoche).toBeCloseTo(480);
+    expect(a.mehrProArbeitswoche).toBeCloseTo(480);
+    expect(a.periodenGewertet).toBe(5); // Sa+So ohne Arbeit zählen nicht mit
+    expect(a.periodenOhneSoll).toBe(2);
     expect(a.arbeitstage).toBe(5);
     expect(a.tageOhneZeit).toEqual([]);
     expect(a.gruppierung).toBe('tag');
@@ -116,6 +118,33 @@ describe('berechneMehrarbeit', () => {
     expect(a.perioden[1].langLabel).toBe('07.12. – 13.12.2026');
   });
 
+  it('lässt komplette Urlaubswochen bei "X von Y" und im Ø pro Arbeitswoche weg', () => {
+    const acht = { start: '08:00', ende: '16:00', pause: '' };
+    const entries: Record<string, TagesEintrag> = {};
+    // KW 49: 5 × 8 h (+8 h), KW 50: komplett Urlaub
+    ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'].forEach((k) => { entries[k] = eintrag(acht); });
+    ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11'].forEach((k) => { entries[k] = eintrag({ typ: 'U' }); });
+    const a = berechneMehrarbeit('2026-11-30', '2026-12-13', entries, 'woche');
+    expect(a.perioden).toHaveLength(2);
+    expect(a.periodenUeberSoll).toBe(1);
+    expect(a.periodenGewertet).toBe(1);
+    expect(a.periodenOhneSoll).toBe(1);
+    // nicht 4 h (8 h verteilt auf 2 Kalenderwochen), sondern 8 h je Arbeitswoche
+    expect(a.mehrProArbeitswoche).toBe(480);
+  });
+
+  it('rechnet den Ø pro Arbeitswoche anteilig bei einzelnen Urlaubstagen', () => {
+    // 3 Tage Urlaub, 2 Tage à 8 h: Soll 12:48, Mehr 3:12 -> je 32 h Soll: 8 h
+    const entries: Record<string, TagesEintrag> = {
+      '2026-12-07': eintrag({ start: '08:00', ende: '16:00', pause: '' }),
+      '2026-12-08': eintrag({ start: '08:00', ende: '16:00', pause: '' }),
+      '2026-12-09': eintrag({ typ: 'U' }), '2026-12-10': eintrag({ typ: 'U' }), '2026-12-11': eintrag({ typ: 'U' }),
+    };
+    const a = berechneMehrarbeit('2026-12-07', '2026-12-13', entries, 'woche');
+    expect(a.mehrarbeit).toBe(192);
+    expect(a.mehrProArbeitswoche).toBeCloseTo(480);
+  });
+
   it('gruppiert lange Zeiträume nach Monat', () => {
     const a = berechneMehrarbeit('2026-01-01', '2026-12-31', {});
     expect(a.gruppierung).toBe('monat');
@@ -127,7 +156,7 @@ describe('berechneMehrarbeit', () => {
     const a = berechneMehrarbeit('2026-12-10', '2026-12-01', {});
     expect(a.perioden).toEqual([]);
     expect(a.mehrarbeit).toBe(0);
-    expect(a.mehrProWoche).toBe(0);
+    expect(a.mehrProArbeitswoche).toBe(0);
   });
 });
 

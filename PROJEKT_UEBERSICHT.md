@@ -281,6 +281,10 @@ vertraglich vereinbart gearbeitet wurde - nicht "Soll erfüllt?".
 - Balken automatisch je Tag (≤14 Tage), je KW (≤~6 Monate) oder je Monat.
 - Soll-Regel identisch zur Arbeitszeiten-Übersicht (6:24 h je Typ-A-Tag). Arbeitstage ohne
   erfasste Zeit zählen mit 0 h und werden als Warnung aufgelistet.
+- Perioden ohne Soll UND ohne Arbeit (komplett Urlaub/krank/frei, Wochenenden bei Tages-
+  ansicht) zählen bei "über Soll: X von Y" nicht mit und werden als "frei" markiert. Der
+  Durchschnitt ist "Ø je Arbeitswoche" = Mehrarbeit je 32 h Soll (nicht je Kalenderwoche),
+  damit Urlaubstage/angebrochene Wochen ihn nicht verwässern (Nutzer-Rückfrage 14.12.2026).
 - "Als Bild speichern": 16:9-PNG (1600×900 @2x, heller Hintergrund) mit Kennzahlen,
   Ist/Soll-Balken und aufsummierter Mehrarbeit - komplett im Browser erzeugt.
 - Code: `core/mehrarbeit.ts` (Berechnung, Presets), `lib/mehrarbeitGrafik.ts` (gemeinsame
