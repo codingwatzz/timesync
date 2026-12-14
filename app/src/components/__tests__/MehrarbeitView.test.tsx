@@ -43,7 +43,13 @@ describe('MehrarbeitView', () => {
     render(<MehrarbeitView store={speicher(entries)} onBack={() => {}} showToast={() => {}} heute={HEUTE} />);
     fireEvent.click(screen.getByRole('button', { name: 'Letzte Woche' }));
     await waitFor(() => expect(document.getElementById('mehrarbeitOhneZeitWarn')).not.toBeNull());
-    expect(document.getElementById('mehrarbeitOhneZeitWarn')?.textContent).toContain('4 Arbeitstage');
+    const warn = document.getElementById('mehrarbeitOhneZeitWarn')!;
+    expect(warn.textContent).toContain('4 Arbeitstage mit 0 Stunden');
+    expect(warn.textContent).toContain('Di 08.12.2026');
+    expect(warn.textContent).toContain('Fr 11.12.2026');
+    // Bild erst nach Bestätigung (zweites Tippen)
+    fireEvent.click(document.getElementById('mehrarbeitBildBtn')!);
+    expect(document.getElementById('mehrarbeitBildBestaetigen')).not.toBeNull();
   });
 
   it('bietet bei "Eigener Zeitraum" Datumsfelder an und begrenzt auf gestern', async () => {

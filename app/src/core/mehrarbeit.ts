@@ -3,10 +3,12 @@
 // Grafik für ein Personalgespräch, die zeigt, wie viel MEHR als vertraglich vereinbart
 // gearbeitet wurde.
 //
-// Reine Berechnung, 0 DOM-Abhängigkeit. Soll-Regel bewusst IDENTISCH zur Arbeitszeiten-
-// Übersicht (core/arbeitszeit.ts): 6:24 h je echtem Arbeitstag (Typ 'A'), alle anderen
-// Tagestypen (Wochenende, Feiertag, Urlaub, Krank, Gleitfrei) mit Soll 0 - sonst würden
-// Monats-Export und diese Auswertung für denselben Zeitraum unterschiedliche Zahlen zeigen.
+// Reine Berechnung, 0 DOM-Abhängigkeit. Soll-Regel: 6:24 h je Arbeitstag (Typ 'A') UND je
+// Gleitfrei-Tag (Typ 'G') - Gleitfrei ist laut Nutzer (14.12.2026) Abbau eigener Überstunden,
+// muss die Mehrarbeit also um 6:24 h senken (Soll 6:24, Ist 0). Wochenende, Feiertag, Urlaub
+// und Krank haben Soll 0.
+// ACHTUNG: weicht damit bewusst von der Arbeitszeiten-Übersicht im Monats-Export ab
+// (core/arbeitszeit.ts, dort Gleitfrei = Soll 0, vom Nutzer am 04.09.2026 abgenommen).
 
 import type { TagesEintrag } from './types';
 import { dateKey } from './holidays';
@@ -80,21 +82,46 @@ export function isoKalenderwoche(d: Date): { jahr: number; kw: number } {
 
 /**
  * Liefert den Zeitraum (von/bis als dateKey, jeweils inklusive) für eine Schnellwahl.
- * Grundsatz: nur ABGESCHLOSSENE Zeiträume - der laufende Tag/die laufende Woche/der laufende
- * Monat ist noch nicht fertig erfasst und würde die Zahlen verfälschen. Einzige Ausnahme
- * "Dieses Jahr": 01.01. bis gestern.
+ * Grundsatz: nur ganze, ABGESCHLOSSENE Kalenderwochen (Mo-So). Monate werden nach der
+ * Donnerstag-Regel auf Wochen abgebildet (siehe donnerstagDerWoche), "Dieses Jahr" beginnt
+ * am Montag der KW 1.
  * Für 'eigener' liefert die Funktion den Standard-Vorschlag (= letzte 3 Monate), den die
  * Datumsfelder dann vorbelegen.
  */
+/** Monatszuordnung einer Woche nach ISO-Regel: die Woche gehört zu dem Monat, in dem ihr
+ * Donnerstag liegt. So beginnen und enden Monatszeiträume immer an Wochengrenzen
+ * (Nutzerwunsch 14.12.2026), ohne angebrochene Wochen am Rand. */
+export function donnerstagDerWoche(d: Date): Date {
+  const r = montag(d);
+  r.setDate(r.getDate() + 3);
+  return r;
+}
+
+/** Montag der ersten / Sonntag der letzten Woche, deren Donnerstag im Monat liegt. */
+function wochenDesMonats(jahr: number, monat0: number): { von: Date; bis: Date } {
+  const erster = new Date(jahr, monat0, 1);
+  const ersterDo = new Date(jahr, monat0, 1 + ((4 - erster.getDay() + 7) % 7));
+  const letzter = new Date(jahr, monat0 + 1, 0);
+  const letzterDo = new Date(jahr, monat0 + 1, -((letzter.getDay() - 4 + 7) % 7));
+  const von = new Date(ersterDo); von.setDate(von.getDate() - 3);
+  const bis = new Date(letzterDo); bis.setDate(bis.getDate() + 3);
+  return { von, bis };
+}
+
 export function zeitraumFuerPreset(preset: ZeitraumPreset, heute: Date = new Date()): { von: string; bis: string } {
   const h = new Date(heute.getFullYear(), heute.getMonth(), heute.getDate());
   const dieseWocheMo = montag(h);
   const letzterSo = new Date(dieseWocheMo); letzterSo.setDate(letzterSo.getDate() - 1);
-  const letzterVormonat = new Date(h.getFullYear(), h.getMonth(), 0);
-  const monateZurueck = (n: number) => ({
-    von: keyVon(new Date(h.getFullYear(), h.getMonth() - n, 1)),
-    bis: keyVon(letzterVormonat),
-  });
+  // Nur ganze, abgeschlossene Kalenderwochen: Ende höchstens der letzte vergangene Sonntag.
+  const bisSpaetestens = (d: Date) => keyVon(d > letzterSo ? letzterSo : d);
+  const monateZurueck = (n: number) => {
+    const start = new Date(h.getFullYear(), h.getMonth() - n, 1);
+    const ende = new Date(h.getFullYear(), h.getMonth() - 1, 1);
+    return {
+      von: keyVon(wochenDesMonats(start.getFullYear(), start.getMonth()).von),
+      bis: bisSpaetestens(wochenDesMonats(ende.getFullYear(), ende.getMonth()).bis),
+    };
+  };
   switch (preset) {
     case 'letzteWoche': {
       const mo = new Date(dieseWocheMo); mo.setDate(mo.getDate() - 7);
@@ -109,11 +136,11 @@ export function zeitraumFuerPreset(preset: ZeitraumPreset, heute: Date = new Dat
     case 'letzte6Monate': return monateZurueck(6);
     case 'letzte12Monate': return monateZurueck(12);
     case 'diesesJahr': {
-      const gestern = new Date(h); gestern.setDate(gestern.getDate() - 1);
-      const von = new Date(h.getFullYear(), 0, 1);
-      // Am 01.01. gibt es noch keinen abgeschlossenen Tag im Jahr - dann das ganze Vorjahr.
-      if (gestern < von) return { von: keyVon(new Date(h.getFullYear() - 1, 0, 1)), bis: keyVon(gestern) };
-      return { von: keyVon(von), bis: keyVon(gestern) };
+      // Ab Montag der KW 1 bis zur letzten abgeschlossenen Woche. Gibt es im neuen Jahr noch
+      // keine abgeschlossene Woche, dann das ganze Vorjahr.
+      let von = wochenDesMonats(h.getFullYear(), 0).von;
+      if (von > letzterSo) von = wochenDesMonats(h.getFullYear() - 1, 0).von;
+      return { von: keyVon(von), bis: keyVon(letzterSo) };
     }
     case 'eigener':
     default:
@@ -217,8 +244,11 @@ export interface MehrarbeitAuswertung {
   anzahlTage: number;
   hoTage: number;
   externTage: number;
-  /** Homeoffice-/Extern-Tage je Kalendermonat (unabhängig von der Balken-Einteilung). */
+  /** Homeoffice-/Extern-Tage je Monat (Wochen nach Donnerstag-Regel zugeordnet, unabhängig
+   * von der Balken-Einteilung). */
   arbeitsortProMonat: ArbeitsortMonat[];
+  /** Anzahl Gleitfrei-Tage (Überstundenabbau) im Zeitraum. */
+  gleittage: number;
 }
 
 export function berechneMehrarbeit(
@@ -233,7 +263,7 @@ export function berechneMehrarbeit(
 
   let aktuellerSchluessel: string | null = null;
   let akt: { label: string; ersterKey: string; letzterKey: string; ist: number; soll: number; ho: number; ext: number } | null = null;
-  let hoTage = 0, externTage = 0;
+  let hoTage = 0, externTage = 0, gleittage = 0;
   const arbeitsortProMonat: ArbeitsortMonat[] = [];
   let monatSchluessel: string | null = null;
 
@@ -256,7 +286,8 @@ export function berechneMehrarbeit(
     const gespeichert = entries[key];
     const e = gespeichert ?? emptyEntry(d.getFullYear(), d.getMonth() + 1, d.getDate());
     const ist = arbeitszeitMinuten(e);
-    const soll = e.typ === 'A' ? SOLL_MINUTEN_PRO_ARBEITSTAG : 0;
+    const soll = e.typ === 'A' || e.typ === 'G' ? SOLL_MINUTEN_PRO_ARBEITSTAG : 0;
+    if (e.typ === 'G') gleittage++;
     if (e.typ === 'A') arbeitstage++;
     if (fehltArbeitszeit(gespeichert, e.typ)) tageOhneZeit.push(key);
 
@@ -269,18 +300,20 @@ export function berechneMehrarbeit(
       schluessel = `${jahr}-W${kw}`;
       label = `KW ${kw}`;
     } else {
-      schluessel = `${d.getFullYear()}-${d.getMonth()}`;
-      label = `${MONATE_KURZ[d.getMonth()]} ${String(d.getFullYear()).slice(2)}`;
+      const doM = donnerstagDerWoche(d);
+      schluessel = `${doM.getFullYear()}-${doM.getMonth()}`;
+      label = `${MONATE_KURZ[doM.getMonth()]} ${String(doM.getFullYear()).slice(2)}`;
     }
     if (schluessel !== aktuellerSchluessel) {
       abschliessen();
       aktuellerSchluessel = schluessel;
       akt = { label, ersterKey: key, letzterKey: key, ist: 0, soll: 0, ho: 0, ext: 0 };
     }
-    const mk = `${d.getFullYear()}-${d.getMonth()}`;
+    const doO = donnerstagDerWoche(d);
+    const mk = `${doO.getFullYear()}-${doO.getMonth()}`;
     if (mk !== monatSchluessel) {
       monatSchluessel = mk;
-      arbeitsortProMonat.push({ label: `${MONATE_LANG[d.getMonth()]} ${d.getFullYear()}`, hoTage: 0, externTage: 0, tage: 0 });
+      arbeitsortProMonat.push({ label: `${MONATE_LANG[doO.getMonth()]} ${doO.getFullYear()}`, hoTage: 0, externTage: 0, tage: 0 });
     }
     const ort = arbeitsortDesTages(e, ist);
     const monat = arbeitsortProMonat[arbeitsortProMonat.length - 1];
@@ -308,7 +341,7 @@ export function berechneMehrarbeit(
     periodenOhneSoll: ohneSoll,
     tageOhneZeit,
     anzahlTage: keys.length,
-    hoTage, externTage, arbeitsortProMonat,
+    hoTage, externTage, arbeitsortProMonat, gleittage,
   };
 }
 

@@ -127,7 +127,7 @@ export function buildMehrarbeitSvg(a: MehrarbeitAuswertung, opt: GrafikOptionen)
   teile.push(`<rect width="${W}" height="${H}" fill="${FARBE.hintergrund}"/>`);
 
   // Kopf
-  t(64, 92, 'Arbeitszeit: Ist im Vergleich zum vertraglichen Soll', `font-size="40" font-weight="700" fill="${FARBE.text}"`);
+  t(64, 92, 'Arbeitszeit: Ist im Vergleich zum Soll', `font-size="40" font-weight="700" fill="${FARBE.text}"`);
   const einheit = a.gruppierung === 'tag' ? 'Tagen' : a.gruppierung === 'woche' ? 'Wochen' : 'Monaten';
   const ueberSoll = a.periodenGewertet > 0 ? ` · in ${a.periodenUeberSoll} von ${a.periodenGewertet} ${einheit} über Soll` : '';
   const ohneSoll = a.periodenOhneSoll > 0 ? ` (${a.periodenOhneSoll} ohne Soll nicht gezählt)` : '';
@@ -137,7 +137,7 @@ export function buildMehrarbeitSvg(a: MehrarbeitAuswertung, opt: GrafikOptionen)
   // Kennzahlen-Reihe
   const kpis: { wert: string; label: string; farbe: string }[] = [
     { wert: `${fmtStunden(a.mehrarbeit, true)} h`, label: 'Mehrarbeit gesamt', farbe: FARBE.mehrText },
-    { wert: a.gesamtSoll > 0 ? `${a.prozent >= 0 ? '+' : '−'}${fmtDezimal(Math.abs(a.prozent))} %` : '–', label: 'über dem vertraglichen Soll', farbe: FARBE.text },
+    { wert: a.gesamtSoll > 0 ? `${a.prozent >= 0 ? '+' : '−'}${fmtDezimal(Math.abs(a.prozent))} %` : '–', label: a.prozent >= 0 ? 'über Soll' : 'unter Soll', farbe: FARBE.text },
     { wert: fmtDezimal(a.zusaetzlicheArbeitstage), label: `zusätzliche Arbeitstage (à ${fmtStunden(SOLL_MINUTEN_PRO_ARBEITSTAG)} h)`, farbe: FARBE.text },
     { wert: `${fmtStunden(a.mehrProArbeitswoche, true)} h`, label: `Ø je Arbeitswoche (${fmtStunden(SOLL_MINUTEN_PRO_WOCHE)} h Soll)`, farbe: FARBE.text },
   ];
@@ -150,7 +150,7 @@ export function buildMehrarbeitSvg(a: MehrarbeitAuswertung, opt: GrafikOptionen)
   });
 
   // Linkes Diagramm: Ist vs. Soll je Periode
-  const r1: Rahmen = { breite: 990, hoehe: 520, links: 64, rechts: 0, oben: 24, unten: 44 };
+  const r1: Rahmen = { breite: 990, hoehe: 496, links: 64, rechts: 0, oben: 24, unten: 44 };
   const ox1 = 64, oy1 = 330;
   t(ox1, oy1, `Ist und Soll je ${a.gruppierung === 'tag' ? 'Tag' : a.gruppierung === 'woche' ? 'Kalenderwoche' : 'Monat'}`,
     `font-size="24" font-weight="600" fill="${FARBE.text}"`);
@@ -183,7 +183,7 @@ export function buildMehrarbeitSvg(a: MehrarbeitAuswertung, opt: GrafikOptionen)
   teile.push('</g>');
 
   // Legende links unten
-  const ly = 878;
+  const ly = 852;
   const legende: [string, string][] = [[FARBE.soll, 'Arbeitszeit bis Soll'], [FARBE.mehr, 'Mehrarbeit über Soll']];
   let lx = 64;
   for (const [farbe, text] of legende) {
@@ -192,10 +192,10 @@ export function buildMehrarbeitSvg(a: MehrarbeitAuswertung, opt: GrafikOptionen)
     lx += 270;
   }
   teile.push(`<line x1="${lx}" x2="${lx + 24}" y1="${ly - 6}" y2="${ly - 6}" stroke="${FARBE.text}" stroke-width="3" stroke-linecap="round"/>`);
-  t(lx + 34, ly, `Vertragliches Soll (${fmtStunden(SOLL_MINUTEN_PRO_ARBEITSTAG)} h je Arbeitstag)`, `font-size="18" fill="${FARBE.gedaempft}"`);
+  t(lx + 34, ly, 'Soll', `font-size="18" fill="${FARBE.gedaempft}"`);
 
   // Rechtes Diagramm: Mehrarbeit aufsummiert
-  const r2: Rahmen = { breite: 420, hoehe: 520, links: 70, rechts: 16, oben: 24, unten: 44 };
+  const r2: Rahmen = { breite: 420, hoehe: 496, links: 70, rechts: 16, oben: 24, unten: 44 };
   const ox2 = 1116, oy2 = 330;
   t(ox2, oy2, 'Mehrarbeit aufsummiert', `font-size="24" font-weight="600" fill="${FARBE.text}"`);
   const g2 = kumuliertGeometrie(a.perioden, r2);
@@ -213,12 +213,20 @@ export function buildMehrarbeitSvg(a: MehrarbeitAuswertung, opt: GrafikOptionen)
     }
   });
   const letzter = g2.punkte[g2.punkte.length - 1];
-  if (letzter) t(letzter.x, letzter.y - 16, `${fmtStunden(a.mehrarbeit, true)} h`, `font-size="22" font-weight="700" text-anchor="end" fill="${FARBE.mehrText}"`);
+  // Label über dem Endpunkt - fällt die Linie zum Schluss ab, darunter, sonst kreuzt sie den Text.
+  const vorletzter = g2.punkte[g2.punkte.length - 2];
+  const labelY = letzter && vorletzter && vorletzter.y < letzter.y ? letzter.y + 34 : (letzter?.y ?? 0) - 16;
+  if (letzter) t(letzter.x, labelY, `${fmtStunden(a.mehrarbeit, true)} h`, `font-size="22" font-weight="700" text-anchor="end" fill="${FARBE.mehrText}"`);
   teile.push('</g>');
 
   // Fußzeile rechts
   const erstellt = `${String(opt.erstellt.getDate()).padStart(2, '0')}.${String(opt.erstellt.getMonth() + 1).padStart(2, '0')}.${opt.erstellt.getFullYear()}`;
-  t(W - 64, ly, `Ist ${fmtStunden(a.gesamtIst)} h · Soll ${fmtStunden(a.gesamtSoll)} h · erstellt ${erstellt}`,
+  // Fußnote: so knapp wie möglich, beantwortet "Wie ist das gerechnet?"
+  const fy = 886;
+  teile.push(`<line x1="64" x2="${W - 64}" y1="${fy - 24}" y2="${fy - 24}" stroke="${FARBE.raster}" stroke-width="1.5"/>`);
+  t(64, fy, `Soll: ${fmtStunden(SOLL_MINUTEN_PRO_ARBEITSTAG)} h je Arbeitstag. Gleittage = Überstundenabbau (0 h Ist). Urlaub, Krankheit, Feiertage: kein Soll.`,
+    `font-size="16" fill="${FARBE.gedaempft}"`);
+  t(W - 64, fy, `Ist ${fmtStunden(a.gesamtIst)} h · Soll ${fmtStunden(a.gesamtSoll)} h · erstellt ${erstellt}`,
     `font-size="16" text-anchor="end" fill="${FARBE.gedaempft}"`);
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${teile.join('')}</svg>`;

@@ -21,16 +21,25 @@ describe('zeitraumFuerPreset', () => {
     expect(zeitraumFuerPreset('letzteWoche', mittwoch)).toEqual({ von: '2026-12-07', bis: '2026-12-13' });
   });
 
-  it('liefert volle Kalendermonate, auch über den Jahreswechsel', () => {
-    expect(zeitraumFuerPreset('letzterMonat', HEUTE)).toEqual({ von: '2026-11-01', bis: '2026-11-30' });
-    expect(zeitraumFuerPreset('letzte3Monate', HEUTE)).toEqual({ von: '2026-09-01', bis: '2026-11-30' });
-    expect(zeitraumFuerPreset('letzte12Monate', HEUTE)).toEqual({ von: '2025-12-01', bis: '2026-11-30' });
-    expect(zeitraumFuerPreset('letzterMonat', new Date(2027, 0, 10))).toEqual({ von: '2026-12-01', bis: '2026-12-31' });
+  it('bildet Monate auf ganze Kalenderwochen ab (Woche gehört zum Monat ihres Donnerstags)', () => {
+    // November 2026: KW 45 (Mo 02.11.) bis KW 48 (So 29.11.)
+    expect(zeitraumFuerPreset('letzterMonat', HEUTE)).toEqual({ von: '2026-11-02', bis: '2026-11-29' });
+    // September beginnt mit der Woche ab Mo 31.08. (Donnerstag 03.09.)
+    expect(zeitraumFuerPreset('letzte3Monate', HEUTE)).toEqual({ von: '2026-08-31', bis: '2026-11-29' });
+    expect(zeitraumFuerPreset('letzte12Monate', HEUTE)).toEqual({ von: '2025-12-01', bis: '2026-11-29' });
+    // Dezember 2026 endet mit der Woche bis So 03.01.2027 (Donnerstag 31.12.)
+    expect(zeitraumFuerPreset('letzterMonat', new Date(2027, 0, 10))).toEqual({ von: '2026-11-30', bis: '2027-01-03' });
   });
 
-  it('"Dieses Jahr" läuft bis gestern, am 01.01. über das Vorjahr', () => {
-    expect(zeitraumFuerPreset('diesesJahr', HEUTE)).toEqual({ von: '2026-01-01', bis: '2026-12-13' });
-    expect(zeitraumFuerPreset('diesesJahr', new Date(2027, 0, 1))).toEqual({ von: '2026-01-01', bis: '2026-12-31' });
+  it('kappt eine noch nicht abgeschlossene letzte Monatswoche', () => {
+    // Sa 02.05.2026: die Woche 27.04.-03.05. gehört zum April (Do 30.04.), ist aber nicht fertig
+    expect(zeitraumFuerPreset('letzterMonat', new Date(2026, 4, 2))).toEqual({ von: '2026-03-30', bis: '2026-04-26' });
+  });
+
+  it('"Dieses Jahr" beginnt mit KW 1 und endet mit der letzten abgeschlossenen Woche', () => {
+    expect(zeitraumFuerPreset('diesesJahr', HEUTE)).toEqual({ von: '2025-12-29', bis: '2026-12-13' });
+    // Fr 01.01.2027: noch keine abgeschlossene Woche in 2027 -> Vorjahr
+    expect(zeitraumFuerPreset('diesesJahr', new Date(2027, 0, 1))).toEqual({ von: '2025-12-29', bis: '2026-12-27' });
   });
 });
 
@@ -94,6 +103,16 @@ describe('berechneMehrarbeit', () => {
     expect(a.gesamtSoll).toBe(0);
     expect(a.mehrarbeit).toBe(120);
     expect(a.prozent).toBe(0); // kein Soll -> keine Prozentangabe
+  });
+
+  it('rechnet Gleitfrei als Überstundenabbau (Soll 6:24, Ist 0)', () => {
+    const acht = { typ: 'A' as const, start: '08:00', ende: '16:00', pause: '' };
+    const entries = woche([acht, acht, acht, acht, { typ: 'G' }]);
+    const a = berechneMehrarbeit('2026-12-07', '2026-12-13', entries);
+    expect(a.gesamtSoll).toBe(5 * SOLL_MINUTEN_PRO_ARBEITSTAG);
+    expect(a.mehrarbeit).toBe(4 * 480 - 5 * SOLL_MINUTEN_PRO_ARBEITSTAG); // +6:24 statt +12:48
+    expect(a.gleittage).toBe(1);
+    expect(a.tageOhneZeit).toEqual([]); // Gleittag ohne Zeit ist kein vergessener Tag
   });
 
   it('meldet Arbeitstage ohne erfasste Zeit (auch ganz fehlende Einträge)', () => {
@@ -177,9 +196,9 @@ describe('Homeoffice / extern', () => {
     expect(a.externTage).toBe(3);
     expect(a.perioden[0]).toMatchObject({ hoTage: 2, externTage: 3 });
     expect(a.perioden[1]).toMatchObject({ hoTage: 0, externTage: 0 });
+    // Mo 30.11. gehört zur Woche mit Do 03.12. -> Dezember
     expect(a.arbeitsortProMonat).toEqual([
-      { label: 'November 2026', hoTage: 1, externTage: 0, tage: 1 },
-      { label: 'Dezember 2026', hoTage: 1, externTage: 3, tage: 4 },
+      { label: 'Dezember 2026', hoTage: 2, externTage: 3, tage: 5 },
     ]);
   });
 });

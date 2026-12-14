@@ -276,8 +276,15 @@ Button mit Trend-Symbol (`#mehrarbeitBtn`) oben rechts in der Monatsansicht → 
 vertraglich vereinbart gearbeitet wurde - nicht "Soll erfüllt?".
 
 - Zeitraum: Schnellwahl (letzte Woche, letzte 4 Wochen, letzter Monat, letzte 3/6/12 Monate,
-  dieses Jahr) oder freie Von/Bis-Wahl. Nur abgeschlossene Zeiträume (Wochen Mo-So, volle
-  Kalendermonate; "Dieses Jahr" und eigener Zeitraum enden spätestens gestern). Max. 2 Jahre.
+  dieses Jahr) oder freie Von/Bis-Wahl. Schnellwahlen immer in ganzen, abgeschlossenen
+  Kalenderwochen: Monate nach Donnerstag-Regel (Woche gehört zum Monat ihres Donnerstags),
+  "Dieses Jahr" ab Montag KW 1. Eigener Zeitraum endet spätestens gestern. Max. 2 Jahre.
+- GLEITFREI = Abbau eigener Überstunden (Nutzer 14.12.2026): in dieser Auswertung Soll 6:24 h,
+  Ist 0 -> senkt die Mehrarbeit. WEICHT BEWUSST vom Arbeitszeiten-Export ab (dort Soll 0).
+- Pausen: es zählt nur die eingetragene Pause, keine gesetzliche Mindestpause (Nutzerwunsch,
+  keine Pause eingetragen = keine gemacht). Tage > 10 h bleiben unverändert.
+- Arbeitstage (Typ A) mit 0 h: großer roter Hinweis oben mit allen Daten; PNG-Download erst
+  nach zweitem Tippen (Bestätigung).
 - Balken automatisch je Tag (≤14 Tage), je KW (≤~6 Monate) oder je Monat.
 - Soll-Regel identisch zur Arbeitszeiten-Übersicht (6:24 h je Typ-A-Tag). Arbeitstage ohne
   erfasste Zeit zählen mit 0 h und werden als Warnung aufgelistet.

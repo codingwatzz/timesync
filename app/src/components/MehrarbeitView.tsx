@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { AlertTriangle, ArrowLeft, ImageDown, Loader2 } from 'lucide-react';
 import {
   ZEITRAUM_PRESETS, berechneMehrarbeit, zeitraumFuerPreset, fmtStunden, fmtDezimal, fmtDatum,
-  MAX_ZEITRAUM_TAGE, SOLL_MINUTEN_PRO_WOCHE,
+  MAX_ZEITRAUM_TAGE, SOLL_MINUTEN_PRO_WOCHE, parseKey,
 } from '../core/mehrarbeit';
 import type { ZeitraumPreset } from '../core/mehrarbeit';
 import { SOLL_MINUTEN_PRO_ARBEITSTAG } from '../core/arbeitszeit';
@@ -24,6 +24,8 @@ interface MehrarbeitViewProps {
   heute?: Date;
 }
 
+const WOCHENTAG_KURZ = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+
 const BALKEN_RAHMEN: Rahmen = { breite: 340, hoehe: 210, links: 34, rechts: 4, oben: 18, unten: 24 };
 const KUMULIERT_RAHMEN: Rahmen = { breite: 340, hoehe: 180, links: 42, rechts: 10, oben: 22, unten: 24 };
 
@@ -41,6 +43,7 @@ export function MehrarbeitView({ store, onBack, showToast, heute = new Date() }:
   const [eigenVon, setEigenVon] = useState(vorschlag.von);
   const [eigenBis, setEigenBis] = useState(vorschlag.bis);
   const [erstelltBild, setErstelltBild] = useState(false);
+  const [bildTrotzdem, setBildTrotzdem] = useState(false);
 
   const gestern = new Date(heute.getFullYear(), heute.getMonth(), heute.getDate() - 1);
   const gesternKey = keyVon(gestern);
@@ -68,6 +71,7 @@ export function MehrarbeitView({ store, onBack, showToast, heute = new Date() }:
 
   async function handleBild() {
     setErstelltBild(true);
+    setBildTrotzdem(false);
     try {
       const svg = buildMehrarbeitSvg(a, { name: SPESEN_NAME_VOLL, erstellt: heute });
       const png = await svgZuPng(svg, GRAFIK_BREITE, GRAFIK_HOEHE);
@@ -99,8 +103,8 @@ export function MehrarbeitView({ store, onBack, showToast, heute = new Date() }:
       </button>
       <h2 className="m-0 text-[18px] font-bold text-text">Mehrarbeit</h2>
       <p className="mt-1 mb-0 text-xs leading-relaxed text-text-muted">
-        Tatsächliche Arbeitszeit im Vergleich zum vertraglichen Soll ({fmtStunden(SOLL_MINUTEN_PRO_ARBEITSTAG)} h je
-        Arbeitstag; Urlaub, Krank, Feiertag und Gleitfrei ohne Soll).
+        Tatsächliche Arbeitszeit im Vergleich zum Soll ({fmtStunden(SOLL_MINUTEN_PRO_ARBEITSTAG)} h je Arbeitstag).
+        Gleitfrei zählt als Überstundenabbau, Urlaub, Krank und Feiertage haben kein Soll.
       </p>
 
       <div className="mt-3.5 flex flex-wrap gap-2" role="group" aria-label="Zeitraum">
@@ -110,7 +114,7 @@ export function MehrarbeitView({ store, onBack, showToast, heute = new Date() }:
             data-preset={p.id}
             aria-pressed={preset === p.id}
             className={chipCls(preset === p.id)}
-            onClick={() => setPreset(p.id)}
+            onClick={() => { setPreset(p.id); setBildTrotzdem(false); }}
           >
             {p.label}
           </button>
@@ -123,7 +127,7 @@ export function MehrarbeitView({ store, onBack, showToast, heute = new Date() }:
             Von
             <input
               id="mehrarbeitVon" type="date" value={eigenVon} max={gesternKey}
-              onChange={(e) => setEigenVon(e.target.value)}
+              onChange={(e) => { setEigenVon(e.target.value); setBildTrotzdem(false); }}
               className="h-10 rounded-lg border border-border bg-surface-2 px-2.5 font-mono text-sm text-text"
             />
           </label>
@@ -131,7 +135,7 @@ export function MehrarbeitView({ store, onBack, showToast, heute = new Date() }:
             Bis
             <input
               id="mehrarbeitBis" type="date" value={eigenBis} max={gesternKey}
-              onChange={(e) => setEigenBis(e.target.value)}
+              onChange={(e) => { setEigenBis(e.target.value); setBildTrotzdem(false); }}
               className="h-10 rounded-lg border border-border bg-surface-2 px-2.5 font-mono text-sm text-text"
             />
           </label>
@@ -160,6 +164,32 @@ export function MehrarbeitView({ store, onBack, showToast, heute = new Date() }:
 
       {zeigeWerte && (
         <>
+          {a.tageOhneZeit.length > 0 && (
+            <div
+              id="mehrarbeitOhneZeitWarn"
+              role="alert"
+              className="mt-3.5 rounded-xl border-2 border-danger bg-danger-soft px-3.5 py-3 text-danger"
+            >
+              <div className="flex items-center gap-2 text-[15px] font-bold">
+                <AlertTriangle size={20} className="flex-shrink-0" strokeWidth={2.5} />
+                {a.tageOhneZeit.length} Arbeitstag{a.tageOhneZeit.length !== 1 ? 'e' : ''} mit 0 Stunden
+              </div>
+              <p className="m-0 mt-1.5 text-[12.5px] leading-relaxed text-text">
+                {a.tageOhneZeit.length !== 1 ? 'Diese Tage sind' : 'Dieser Tag ist'} als Arbeitstag markiert, aber ohne Arbeitszeit.
+                Das senkt die Mehrarbeit um je {fmtStunden(SOLL_MINUTEN_PRO_ARBEITSTAG)} h
+                (zusammen {fmtStunden(a.tageOhneZeit.length * SOLL_MINUTEN_PRO_ARBEITSTAG)} h). Vor dem Zeigen bitte
+                Zeit nachtragen oder als Urlaub, Krank, Gleitfrei o. Ä. markieren.
+              </p>
+              <ul className="m-0 mt-2 flex list-none flex-wrap gap-1.5 p-0">
+                {a.tageOhneZeit.map((k) => (
+                  <li key={k} className="rounded-md bg-danger px-2 py-0.5 font-mono text-[12px] font-semibold text-text-on-accent">
+                    {WOCHENTAG_KURZ[parseKey(k).getDay()]} {fmtDatum(k)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           <section className="mt-3.5 rounded-2xl border border-border bg-surface px-4 py-4">
             <div className={kachelLabel}>Mehrarbeit im Zeitraum</div>
             <div
@@ -174,6 +204,11 @@ export function MehrarbeitView({ store, onBack, showToast, heute = new Date() }:
               )}
               entspricht <span className="font-semibold text-text">{fmtDezimal(a.zusaetzlicheArbeitstage)}</span> zusätzlichen Arbeitstagen
             </div>
+            {a.gleittage > 0 && (
+              <div id="mehrarbeitGleittage" className="mt-1 text-[12px] text-text-faint">
+                bereits abgezogen: {a.gleittage} Gleittag{a.gleittage !== 1 ? 'e' : ''} (−{fmtStunden(a.gleittage * SOLL_MINUTEN_PRO_ARBEITSTAG)} h)
+              </div>
+            )}
           </section>
 
           <section className="mt-2 grid grid-cols-2 gap-2">
@@ -203,20 +238,6 @@ export function MehrarbeitView({ store, onBack, showToast, heute = new Date() }:
             </div>
           </section>
 
-          {a.tageOhneZeit.length > 0 && (
-            <div
-              id="mehrarbeitOhneZeitWarn"
-              className="mt-3 flex items-start gap-1.5 rounded-lg border border-warning/40 bg-warning-soft px-3 py-2.5 text-xs leading-relaxed text-warning"
-            >
-              <AlertTriangle size={15} className="mt-px flex-shrink-0" strokeWidth={2.25} />
-              <span>
-                <strong>{a.tageOhneZeit.length} Arbeitstag{a.tageOhneZeit.length !== 1 ? 'e' : ''} ohne erfasste Arbeitszeit</strong>{' '}
-                zählen mit 0 h und senken die Mehrarbeit um je {fmtStunden(SOLL_MINUTEN_PRO_ARBEITSTAG)} h:{' '}
-                {a.tageOhneZeit.slice(0, 8).map((k) => fmtDatum(k).slice(0, 6)).join(', ')}
-                {a.tageOhneZeit.length > 8 ? ' …' : ''}
-              </span>
-            </div>
-          )}
 
           <section className="mt-3.5 rounded-2xl border border-border bg-surface px-3 pb-2.5 pt-3.5">
             <h3 className="m-0 mb-2 px-1 text-sm font-semibold text-text">Ist und Soll je {einheit}</h3>
@@ -353,13 +374,23 @@ export function MehrarbeitView({ store, onBack, showToast, heute = new Date() }:
           <button
             id="mehrarbeitBildBtn"
             className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-primary py-3.5 text-[15px] font-bold text-text-on-accent transition-colors hover:bg-primary-strong disabled:opacity-60"
-            onClick={handleBild}
+            onClick={() => {
+              // Bei Arbeitstagen mit 0 h erst nach ausdrücklicher Bestätigung (zweites Tippen).
+              if (a.tageOhneZeit.length > 0 && !bildTrotzdem) { setBildTrotzdem(true); return; }
+              void handleBild();
+            }}
             disabled={erstelltBild || a.perioden.length === 0}
           >
             {erstelltBild
               ? <><Loader2 size={16} className="animate-spin" strokeWidth={2.25} /> Wird erstellt…</>
               : <><ImageDown size={16} strokeWidth={2.25} /> Als Bild speichern (PNG, 16:9)</>}
           </button>
+          {bildTrotzdem && a.tageOhneZeit.length > 0 && !erstelltBild && (
+            <div id="mehrarbeitBildBestaetigen" className="mt-2 rounded-lg border-2 border-danger bg-danger-soft px-3 py-2.5 text-[12.5px] leading-relaxed text-text">
+              <strong className="text-danger">Noch {a.tageOhneZeit.length} Arbeitstag{a.tageOhneZeit.length !== 1 ? 'e' : ''} mit 0 Stunden</strong> (siehe oben).
+              Erneut tippen, um das Bild trotzdem zu speichern.
+            </div>
+          )}
 
           <section className="mt-4 overflow-hidden rounded-2xl border border-border bg-surface">
             <div className="grid grid-cols-[1.5fr_1fr_1fr_1fr] border-b border-border px-3.5 py-2.5 text-[10px] uppercase tracking-wide text-text-muted">
