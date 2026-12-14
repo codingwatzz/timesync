@@ -427,6 +427,23 @@ mindestens ein echter E2E-Lauf verifiziert.
   automatisch zurück. Vor jedem eigenen Push: `git fetch origin main && git rebase origin/main`.
 - **Fine-grained GitHub-PATs**: Details zu Token-Scopes siehe CLAUDE_CHECKLIST.md Abschnitt 0.
 
+## Belege per Android-"Teilen" empfangen (Web Share Target, 14.12.2026)
+
+In Acrobat/DB Navigator/Gmail/Dateien "Teilen" -> "Zeiterfassung" (nur installierte PWA,
+Android/Chrome; iOS unterstützt das nicht). Ablauf:
+- `manifest.json` `share_target`: POST multipart an `./share-target`, Feld `belege`
+  (PDF + Bilder).
+- `public/service-worker.js` fängt den POST ab (GitHub Pages kann kein POST), legt die Dateien
+  im Cache `geteilte-belege` ab, leitet auf `index.html?geteilt=1` um. Dieser Cache ist beim
+  Aufräumen alter Versionen AUSGENOMMEN (sonst Datenverlust bei Update).
+- App (`App.tsx`) liest beim Start (nach Login) `lib/geteilteBelege.ts` aus ->
+  `GeteilteBelegeDialog` (Tag + Kostenfeld, Vorschlag aus Dateinamen) ->
+  `lib/belegZuordnen.ts::belegZuTagSpeichern` (gleicher Ablauf + pendingReceiptLinks wie im
+  DetailSheet, Fotos -> PDF) -> öffnet den Tag (auch anderer Monat; `changeMonth` kann jetzt
+  beliebige Deltas). "Später" lässt die Dateien liegen, "Verwerfen" löscht sie.
+- Leerer Arbeitstag + Reisebeleg -> ho=false, damit die Kostenfelder sichtbar sind.
+- Nach Änderungen am share_target muss die App auf dem Handy neu installiert werden.
+
 ## UI-Feinschliff nach Außensicht-Review (14.12.2026)
 
 - Tagestyp-Auswahl im DetailSheet ausgeschrieben (3×2-Raster, Farbpunkt ab 380 px Breite)

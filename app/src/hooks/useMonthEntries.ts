@@ -104,12 +104,11 @@ export function useMonthEntries() {
   }, [reload]);
 
   const changeMonth = useCallback((delta: number) => {
+    // Beliebig viele Monate (nicht nur ±1) - wird seit 14.12.2026 auch für den Sprung zu
+    // einem geteilten Beleg genutzt, der weit zurückliegen kann.
     setYearMonth((prev) => {
-      let m = prev.month + delta;
-      let y = prev.year;
-      if (m > 12) { m = 1; y += 1; }
-      if (m < 1) { m = 12; y -= 1; }
-      return { year: y, month: m };
+      const gesamt = prev.year * 12 + (prev.month - 1) + delta;
+      return { year: Math.floor(gesamt / 12), month: (gesamt % 12 + 12) % 12 + 1 };
     });
   }, []);
 
