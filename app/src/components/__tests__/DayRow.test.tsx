@@ -234,3 +234,20 @@ describe('DayRow', () => {
     expect(screen.queryByText('Beleg fehlt')).not.toBeInTheDocument();
   });
 });
+
+describe('DayRow – Prüf-Markierung (17.12.2026)', () => {
+  it('markiert Wochentag + Datum gelb, wenn der Tag zu prüfen ist', () => {
+    const { container } = render(
+      <DayRow year={2026} month={12} day={9} entry={emptyEntry(2026, 12, 9)} typ="A" feiertag={null} onClick={() => {}} zuPruefen />,
+    );
+    const datum = container.querySelector('.day-date')!;
+    expect(datum.className).toContain('pruefen');
+    expect(datum.className).toContain('bg-pruefen');
+  });
+  it('ohne Prüf-Hinweis keine Markierung', () => {
+    const { container } = render(
+      <DayRow year={2026} month={12} day={9} entry={emptyEntry(2026, 12, 9)} typ="A" feiertag={null} onClick={() => {}} />,
+    );
+    expect(container.querySelector('.day-date')!.className).not.toContain('pruefen');
+  });
+});

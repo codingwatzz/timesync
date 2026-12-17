@@ -74,6 +74,10 @@
   --color-success-soft: #0f3d2e;
   --color-warning: #fbbf24;
   --color-warning-soft: #3d2f0f;
+  /* Gelbe Markierung "Tag bitte prüfen" (Monatsansicht, 17.12.2026) - eigenes Gelb, weil
+     warning im hellen Modus orange ist. Text darauf immer dunkel. */
+  --color-pruefen: #facc15;
+  --color-pruefen-text: #1c1500;
   --color-danger: #f87171;
   --color-danger-soft: #3d1414;
 
@@ -115,6 +119,8 @@
   --color-success-soft: #e9f9ef;
   --color-warning: #d97706;
   --color-warning-soft: #fdf3e2;
+  --color-pruefen: #fde047;
+  --color-pruefen-text: #1c1500;
   --color-danger: #dc2626;
   --color-danger-soft: #fdeaea;
 

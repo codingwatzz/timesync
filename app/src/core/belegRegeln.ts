@@ -148,6 +148,34 @@ function hotelName(text: string, zeilen: string[]): string | null {
   return name;
 }
 
+/** "Ohne Frühstück", "exkl. Frühstück", "Frühstück nicht inklusive" ... = kein Frühstück. */
+const KEIN_FRUEHSTUECK = /\b(ohne|exkl\.?|exklusive|zzgl\.?|zuzüglich|excl\.?|excluding|without|no)\s+(Frühstück|Breakfast)|(Frühstück|Breakfast)\s+(nicht|not)\b/i;
+
+function tagPlus(key: string, tage: number): string {
+  const [y, m, d] = key.split('-').map(Number);
+  const dt = new Date(y, m - 1, d + tage);
+  return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+}
+
+/**
+ * An welchen Tagen war laut Hotelrechnung Frühstück enthalten? (Nutzerwunsch 17.12.2026:
+ * Prüfung "Frühstück laut Rechnung, aber nicht als von der Firma bezahlt markiert".)
+ * 1) Datum direkt in der Frühstückszeile (Rechnungen buchen das Frühstück meist auf den
+ *    Morgen danach, z.B. "Frühstück 18.11.2026" bei Anreise 17.11.).
+ * 2) Sonst: jeder Morgen nach einer Übernachtung (Anreise + 1 ... Anreise + Nächte).
+ * "Ohne Frühstück"/"exkl. Frühstück" zählt nicht.
+ */
+export function fruehstueckTageAusHotel(zeilen: string[], anreise: string | null, naechte: number | null): string[] {
+  const treffer = zeilen.filter((z) => /Frühstück|Breakfast/i.test(z) && !KEIN_FRUEHSTUECK.test(z));
+  if (!treffer.length) return [];
+  const tage = new Set<string>();
+  for (const z of treffer) for (const d of alleDaten(z)) tage.add(d);
+  if (!tage.size && anreise) {
+    for (let i = 1; i <= Math.max(1, naechte ?? 1); i++) tage.add(tagPlus(anreise, i));
+  }
+  return [...tage].sort();
+}
+
 function hotel(text: string, zeilen: string[]): BelegVorschlag {
   let anreise: string | null = null, abreise: string | null = null;
   // 1) ausdrücklich "Anreise ... Abreise ..."
@@ -174,12 +202,13 @@ function hotel(text: string, zeilen: string[]): BelegVorschlag {
   const name = hotelName(text, zeilen);
   const naechteText = naechte ? `${naechte} ${naechte === 1 ? 'Nacht' : 'Nächte'}` : '';
   const beschreibung = kurz([name ?? 'Hotel', naechteText].filter(Boolean).join(', '));
-  const hinweis = /Frühstück|Breakfast/i.test(text)
+  const fruehstueckTage = fruehstueckTageAusHotel(zeilen, anreise, naechte);
+  const hinweis = fruehstueckTage.length
     ? 'Frühstück ist in der Rechnung enthalten – ggf. „Frühstück von Firma bezahlt“ beim Folgetag setzen.'
     : '';
 
   return vorschlag({
-    belegart: 'hotel', kostenfeld: 'hotel', datum: anreise, datumBis: abreise, betrag, naechte, beschreibung, hinweis,
+    belegart: 'hotel', kostenfeld: 'hotel', datum: anreise, datumBis: abreise, betrag, naechte, beschreibung, hinweis, fruehstueckTage,
     sicherheit: anreise && abreise && betrag != null ? 'hoch' : undefined,
   });
 }

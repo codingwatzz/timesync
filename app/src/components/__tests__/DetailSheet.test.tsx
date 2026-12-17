@@ -295,3 +295,28 @@ describe('DetailSheet Pausenzeit-Auswahl', () => {
     expect(select.value).toBe('45');
   });
 });
+
+describe('DetailSheet – Bitte prüfen (17.12.2026)', () => {
+  it('zeigt den Grund und speichert "passt so" am Tag', () => {
+    const entry = { ...emptyEntry(2026, 9, 15), start: '07:00', ende: '18:00', pause: '30' };
+    const { container, onSave } = renderSheet({ entry });
+    const box = container.querySelector('#pruefHinweise')!;
+    expect(box.textContent).toContain('Mehr als 10 Std. Arbeitszeit');
+    fireEvent.click(box.querySelector('[data-pruef-id="ueber-10h"] .passt-so')!);
+    expect(container.querySelector('[data-pruef-id="ueber-10h"]')!.className).toContain('pruef-bestaetigt');
+    vi.advanceTimersByTime(1100);
+    expect(onSave).toHaveBeenCalledWith('2026-09-15', expect.objectContaining({ geprueft: ['ueber-10h'] }));
+  });
+  it('harte Funde haben keinen "passt so"-Knopf', () => {
+    const entry = { ...emptyEntry(2026, 9, 15), start: '', ende: '' };
+    const { container } = renderSheet({ entry });
+    const fund = container.querySelector('[data-pruef-id="arbeitszeit-fehlt"]')!;
+    expect(fund).toBeTruthy();
+    expect(fund.querySelector('.passt-so')).toBeNull();
+  });
+  it('unauffälliger Tag zeigt keinen Prüf-Kasten', () => {
+    const entry = { ...emptyEntry(2026, 9, 15), start: '08:00', ende: '16:00', pause: '30' };
+    const { container } = renderSheet({ entry });
+    expect(container.querySelector('#pruefHinweise')).toBeNull();
+  });
+});

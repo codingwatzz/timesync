@@ -44,6 +44,14 @@ describe('belegZuTagSpeichern', () => {
     expect(localStorage.length).toBe(0); // pendingReceiptLink-Vermerk wieder entfernt
   });
 
+  it('merkt sich bei Hotelbelegen die Frühstückstage aus der Erkennung', async () => {
+    const s = speicher();
+    const hotel = await belegZuTagSpeichern(s, '2026-12-07', new File(['x'], 'Hotel.pdf', { type: 'application/pdf' }), 'hotel', { fruehstueckTage: ['2026-12-08'] }, umwandeln);
+    expect((JSON.parse(s.daten.get(`receipt:${hotel.rid}`)!) as BelegMeta).fruehstueckTage).toEqual(['2026-12-08']);
+    const bahn = await belegZuTagSpeichern(s, '2026-12-07', new File(['x'], 'DB.pdf', { type: 'application/pdf' }), 'transport', { fruehstueckTage: ['2026-12-08'] }, umwandeln);
+    expect((JSON.parse(s.daten.get(`receipt:${bahn.rid}`)!) as BelegMeta).fruehstueckTage).toBeUndefined();
+  });
+
   it('legt für einen noch leeren Tag einen Eintrag mit Standardwerten an', async () => {
     const s = speicher();
     const { eintrag } = await belegZuTagSpeichern(s, '2026-12-12', new File(['x'], 'Hotel.pdf', { type: 'application/pdf' }), 'hotel', {}, umwandeln);

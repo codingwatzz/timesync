@@ -27,7 +27,7 @@ type View = 'month' | 'detail' | 'export' | 'mehrarbeit';
 
 export default function App() {
   const { store, mode, log } = useStore();
-  const { year, month, entries, belegWarnungen, loadError, changeMonth, saveEntry, reload } = useMonthEntries();
+  const { year, month, entries, belegWarnungen, pruefungen, pruefDaten, loadError, changeMonth, saveEntry, reload, reloadBelege } = useMonthEntries();
   const { toastMessage, showToast } = useToast();
 
   // NEU (Engineering-Review 07.09.2026, Punkt 2): store.get()/set() werfen jetzt bei echten
@@ -69,7 +69,7 @@ export default function App() {
   // Ein Beleg nach Bestätigung im Dialog speichern (inkl. Betrag/Beschreibung aus dem KI-Vorschlag).
   async function handleBelegZuordnen(d: GeteilteDatei, werte: ZuordnungsWerte) {
     if (!store) throw new Error('Speicher nicht verfügbar');
-    await belegZuTagSpeichern(store, werte.tag, d.datei, werte.feld, { betrag: werte.betrag, beschreibung: werte.beschreibung });
+    await belegZuTagSpeichern(store, werte.tag, d.datei, werte.feld, { betrag: werte.betrag, beschreibung: werte.beschreibung, fruehstueckTage: werte.fruehstueckTage });
     if (d.ausCache) await geteilteBelegeEntfernen([d.schluessel]).catch(() => {});
     showToast('Beleg gespeichert');
   }
@@ -134,6 +134,8 @@ export default function App() {
     setOpenDayKey(null);
     setCrossMonthEntry(null);
     setView('month');
+    // Belege könnten in der Tagesansicht hochgeladen/zugeordnet worden sein -> Prüfung aktualisieren
+    reloadBelege().catch(() => {});
   }
 
   function handleExport() {
@@ -201,13 +203,13 @@ export default function App() {
         <MehrarbeitView store={store} onBack={() => setView('month')} showToast={showToast} />
       ) : view === 'export' ? (
         <ExportView
-          year={year} month={month} entries={entries} store={store}
+          year={year} month={month} entries={entries} store={store} pruefungen={pruefungen}
           onBack={() => setView('month')}
           showToast={showToast}
         />
       ) : (
         <MonthView
-          year={year} month={month} entries={entries} belegWarnungen={belegWarnungen} syncMode={mode} log={log}
+          year={year} month={month} entries={entries} belegWarnungen={belegWarnungen} zuPruefen={pruefungen} syncMode={mode} log={log}
           onPrevMonth={() => changeMonth(-1)}
           onNextMonth={() => changeMonth(1)}
           onOpenDay={openDay}
@@ -228,6 +230,7 @@ export default function App() {
           onClose={closeDetail}
           onNavigateDay={navigateDay}
           showToast={showToast}
+          pruefDaten={pruefDaten}
         />
       )}
 

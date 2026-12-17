@@ -9,7 +9,10 @@ import { fileToDataURL, photoToPdf } from '../lib/pdf';
 import { markPendingReceiptLink, clearPendingReceiptLink } from '../lib/pendingReceiptLinks';
 import { useSwipe } from '../hooks/useSwipe';
 import { useSwipeDown } from '../hooks/useSwipeDown';
-import { Paperclip, Camera, FileText, X, Plus, AlertTriangle, ShieldAlert } from 'lucide-react';
+import { Paperclip, Camera, FileText, X, Plus, AlertTriangle, ShieldAlert, Check, Undo2 } from 'lucide-react';
+import { pruefeGeladenenTag } from '../core/tagesPruefung';
+import type { GeladeneDaten } from '../core/tagesPruefung';
+import { fruehstueckTageErmitteln } from '../lib/fruehstueck';
 import type { TagesEintrag, Wochentyp, BelegMeta, BelegFeld } from '../core/types';
 
 // Kurzform-Labels nur für die Dropdown-ANZEIGE (Werte selbst bleiben unverändert, siehe
@@ -55,12 +58,19 @@ interface DetailSheetProps {
   // erzwingt per key={dateKey} einen Remount, der automatisch flushSave() für den alten Tag
   // auslöst, bevor der neue Tag frisch gerendert wird).
   onNavigateDay?: (delta: 1 | -1) => void;
+  /** Daten des geladenen Monats (Nachbartage, Frühstück laut Hotelrechnung) für die
+   * Tagesprüfung "Bitte prüfen" (core/tagesPruefung.ts). Optional für Tests. */
+  pruefDaten?: GeladeneDaten;
 }
 
-export function DetailSheet({ dateKey, entry: initialEntry, onSave, onClose, showToast, onNavigateDay }: DetailSheetProps) {
+const LEERE_PRUEFDATEN: GeladeneDaten = { entries: {}, geladeneTage: new Set(), fruehstueckTage: new Set() };
+
+export function DetailSheet({ dateKey, entry: initialEntry, onSave, onClose, showToast, onNavigateDay, pruefDaten = LEERE_PRUEFDATEN }: DetailSheetProps) {
   const { store } = useStore();
   const [entry, setEntry] = useState<TagesEintrag>(initialEntry);
   const [receipts, setReceipts] = useState<BelegMeta[]>([]);
+  // Erst nach dem Laden der Belege auf Belege prüfen - sonst kurz fälschlich "Beleg fehlt".
+  const [receiptsGeladen, setReceiptsGeladen] = useState(initialEntry.receiptIds.length === 0);
   const [zweiteSchichtOffen, setZweiteSchichtOffen] = useState(
     Boolean(initialEntry.start2 || initialEntry.ende2 || initialEntry.pause2),
   );
@@ -132,7 +142,10 @@ export function DetailSheet({ dateKey, entry: initialEntry, onSave, onClose, sho
     let cancelled = false;
     Promise.all(entry.receiptIds.map((id) => loadReceipt(store, id)))
       .then((list) => {
-        if (!cancelled) setReceipts(list.filter((r): r is BelegMeta => r !== null));
+        if (!cancelled) {
+          setReceipts(list.filter((r): r is BelegMeta => r !== null));
+          setReceiptsGeladen(true);
+        }
       })
       .catch((e) => {
         // loadReceipt() kann jetzt bei einem echten Fehler werfen statt lautlos `null`
@@ -326,6 +339,21 @@ export function DetailSheet({ dateKey, entry: initialEntry, onSave, onClose, sho
   // (auch von der Monatsübersicht genutzt, seit 08.09.2026).
   const belegFehltFuerFelder = belegFehltFuer(entry, receipts);
 
+  // Tagesprüfung (Nutzerwunsch 17.12.2026): dieselben Regeln wie die gelbe Markierung in der
+  // Monatsansicht, aber mit dem aktuellen Formularstand. Weiche Hinweise lassen sich mit
+  // "passt so" abhaken (entry.geprueft) - dann ist der Tag in der Übersicht nicht mehr gelb.
+  const pruefFunde = pruefeGeladenenTag(dateKey, entry.typ, pruefDaten, {
+    entry,
+    belege: receiptsGeladen ? receipts : undefined,
+  });
+  const bestaetigt = new Set(entry.geprueft ?? []);
+  const offenePruefFunde = pruefFunde.filter((f) => !(f.bestaetigbar && bestaetigt.has(f.id)));
+  const bestaetigtePruefFunde = pruefFunde.filter((f) => f.bestaetigbar && bestaetigt.has(f.id));
+  function setGeprueft(id: string, ok: boolean) {
+    const rest = (entry.geprueft ?? []).filter((x) => x !== id);
+    update('geprueft', ok ? [...rest, id] : rest);
+  }
+
   /** Ordnet einen Beleg nachträglich einem Kostenfeld zu (oder entfernt die Zuordnung, '').
    * Kann sowohl direkt nach dem Hochladen als auch später jederzeit genutzt werden - dieselbe
    * Auswahl an jedem Beleg in der Liste. */
@@ -333,7 +361,13 @@ export function DetailSheet({ dateKey, entry: initialEntry, onSave, onClose, sho
     if (!store) return;
     const current = receipts.find((r) => r.id === rid);
     if (!current) return;
-    const updated = { ...current, feld };
+    const updated: BelegMeta = { ...current, feld };
+    // Hotelrechnung: Frühstückstage gleich mit merken (für die Tagesprüfung), solange die Datei
+    // ohnehin neu gespeichert wird.
+    if (feld === 'hotel' && !current.fruehstueckTage) {
+      const tage = await fruehstueckTageErmitteln(updated);
+      if (tage) updated.fruehstueckTage = tage;
+    }
     setReceipts((prev) => prev.map((r) => (r.id === rid ? updated : r)));
     try {
       await saveReceipt(store, rid, updated);
@@ -389,6 +423,51 @@ export function DetailSheet({ dateKey, entry: initialEntry, onSave, onClose, sho
         </div>
         <h2 className="m-0 text-[17px] font-semibold text-text">{dow}, {pad(d)}.{pad(m)}.{y}</h2>
         <div className="mb-4 text-xs text-text-muted">Tageseintrag bearbeiten{feiertag ? ' · ' + feiertag : ''}</div>
+
+        {(offenePruefFunde.length > 0 || bestaetigtePruefFunde.length > 0) && (
+          <div id="pruefHinweise" className="mb-4 rounded-lg border border-warning/40 bg-warning-soft px-3 py-2.5">
+            {offenePruefFunde.length > 0 && (
+              <>
+                <div className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-warning">
+                  <AlertTriangle size={15} className="flex-shrink-0" strokeWidth={2.25} /> Bitte prüfen
+                </div>
+                <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+                  {offenePruefFunde.map((f) => (
+                    <li key={f.id} data-pruef-id={f.id} className="pruef-fund flex items-center gap-2 text-xs text-text">
+                      <span className="flex-1">{f.text}</span>
+                      {f.bestaetigbar && (
+                        <button
+                          className="passt-so flex min-h-11 flex-shrink-0 items-center gap-1 rounded-md border border-border bg-surface px-2.5 text-[11px] font-semibold text-text-muted transition-colors hover:border-primary hover:text-text focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+                          onClick={() => setGeprueft(f.id, true)}
+                        >
+                          <Check size={13} strokeWidth={2.5} /> passt so
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {bestaetigtePruefFunde.length > 0 && (
+              <ul className={`m-0 flex list-none flex-col gap-1 p-0 ${offenePruefFunde.length ? 'mt-2 border-t border-warning/30 pt-2' : ''}`}>
+                {bestaetigtePruefFunde.map((f) => (
+                  <li key={f.id} data-pruef-id={f.id} className="pruef-bestaetigt flex items-center gap-2 text-[11px] text-text-muted">
+                    <Check size={12} className="flex-shrink-0 text-success" strokeWidth={2.5} />
+                    <span className="flex-1">„passt so“: {f.text}</span>
+                    <button
+                      aria-label="„passt so“ zurücknehmen"
+                      title="„passt so“ zurücknehmen"
+                      className="flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center rounded-md text-text-muted transition-colors hover:text-text focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+                      onClick={() => setGeprueft(f.id, false)}
+                    >
+                      <Undo2 size={14} strokeWidth={2.25} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
 
         <div className="mb-2 text-[11px] font-bold uppercase tracking-[0.06em] text-text-muted" id="typPickLabel">Tagestyp</div>
         {/* Ausgeschriebene Tagestypen statt Kürzel + Legende (Nutzerwunsch 14.12.2026) -

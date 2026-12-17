@@ -26,9 +26,12 @@ interface DayRowProps {
   // Monatsübersicht lädt die dafür nötigen Beleg-Metadaten separat (useMonthEntries), ältere
   // Aufrufer ohne diese Prüfung funktionieren unverändert weiter, ohne diese Warnung anzuzeigen.
   belegFehlt?: boolean;
+  /** Tag hat offene Prüf-Hinweise (core/tagesPruefung.ts) -> Wochentag + Datum gelb. Den
+   * Grund zeigt die Tagesansicht (Nutzerwunsch 17.12.2026: gelbes Datum genügt hier). */
+  zuPruefen?: boolean;
 }
 
-export function DayRow({ year, month, day, entry, typ, feiertag, onClick, belegFehlt = false }: DayRowProps) {
+export function DayRow({ year, month, day, entry, typ, feiertag, onClick, belegFehlt = false, zuPruefen = false }: DayRowProps) {
   const dow = WOCHENTAGE[new Date(year, month - 1, day).getDay()];
   const isWeekend = typ === 'W';
   // Kompaktere Darstellung für ALLE Nicht-Arbeitstage (Wochenende, Feiertag, Urlaub, Krank,
@@ -129,10 +132,14 @@ export function DayRow({ year, month, day, entry, typ, feiertag, onClick, belegF
     >
       <div className={`tab ${typ} w-1.5 flex-shrink-0 ${TAB_BG[typ]}`} />
       <div className={`day-body flex flex-1 items-center gap-2.5 ${isKompakt ? 'py-1 px-3' : 'py-2 px-3'}`}>
-        <div className={`day-date flex-shrink-0 leading-tight ${isKompakt ? 'flex items-baseline gap-1.5' : 'w-11'}`}>
-          <div className={`dow text-text-faint uppercase ${isKompakt ? 'text-[9px]' : 'text-[10px]'}`}>{dow}</div>
+        <div
+          className={`day-date flex-shrink-0 leading-tight ${isKompakt ? 'flex items-baseline gap-1.5' : 'w-11'}
+            ${zuPruefen ? 'pruefen -my-0.5 rounded-md bg-pruefen px-1 py-0.5' : ''}`}
+          title={zuPruefen ? 'Bitte prüfen – Details in der Tagesansicht' : undefined}
+        >
+          <div className={`dow uppercase ${zuPruefen ? 'font-bold text-pruefen-text' : 'text-text-faint'} ${isKompakt ? 'text-[9px]' : 'text-[10px]'}`}>{dow}</div>
           <div
-            className={`num font-mono font-bold text-text ${isKompakt ? 'text-[13px]' : 'text-[17px]'}
+            className={`num font-mono font-bold ${zuPruefen && !isToday ? 'text-pruefen-text' : 'text-text'} ${isKompakt ? 'text-[13px]' : 'text-[17px]'}
               ${isToday ? 'today inline-flex items-center justify-center rounded-full bg-primary text-text-on-accent' : ''}`}
             style={isToday ? { minWidth: isKompakt ? 20 : 24, height: isKompakt ? 20 : 24 } : undefined}
           >

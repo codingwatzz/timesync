@@ -26,6 +26,8 @@ interface MonthViewProps {
   // Optional mit Default {} (siehe DayRow.belegFehlt) - bestehende Aufrufer/Tests ohne diese
   // Prüfung funktionieren unverändert weiter, zeigen nur keine Beleg-Warnung an.
   belegWarnungen?: Record<string, boolean>;
+  /** Tage mit offenen Prüf-Hinweisen (core/tagesPruefung.ts) - Datum wird gelb markiert. */
+  zuPruefen?: Record<string, unknown>;
   syncMode: StorageMode;
   log: string[];
   onPrevMonth: () => void;
@@ -42,7 +44,7 @@ interface MonthViewProps {
 }
 
 export function MonthView({
-  year, month, entries, belegWarnungen = {}, syncMode, log, onPrevMonth, onNextMonth, onOpenDay, onExport, onImportFile, onOpenBulkTyp, onOpenMehrarbeit, onBelegHinzufuegen,
+  year, month, entries, belegWarnungen = {}, zuPruefen = {}, syncMode, log, onPrevMonth, onNextMonth, onOpenDay, onExport, onImportFile, onOpenBulkTyp, onOpenMehrarbeit, onBelegHinzufuegen,
 }: MonthViewProps) {
   const n = daysInMonth(year, month);
   const days = Array.from({ length: n }, (_, i) => i + 1);
@@ -183,6 +185,7 @@ export function MonthView({
               year={year} month={month} day={d}
               entry={e} typ={typ} feiertag={feiertag}
               belegFehlt={belegWarnungen[key]}
+              zuPruefen={Boolean(zuPruefen[key])}
               onClick={() => onOpenDay(key)}
             />
           );

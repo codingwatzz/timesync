@@ -5,7 +5,7 @@ Mehrarbeit-Auswertung inkl. PNG fürs Personalgespräch, Homeoffice/extern-Stati
 Gleitfrei = Überstundenabbau (auch im Export), Belege per Android-"Teilen" empfangen,
 Belegerkennung aus PDF-Text ohne KI (DB/Hotel), "Beleg hinzufügen"-Knopf, UI-Feinschliff
 (Tagestypen ausgeschrieben, Kontrast, PWA-Farben), neues App-Symbol. `npm run verify`:
-380 Tests grün, `tsc --strict` 0 Fehler. Diese Datei ist die Quelle der Wahrheit – nicht der
+424 Tests grün, `tsc --strict` 0 Fehler. Diese Datei ist die Quelle der Wahrheit – nicht der
 Chatverlauf.
 
 **Seit 14.12.2026 kein Personal Access Token mehr nötig:** Claude arbeitet über die
@@ -20,6 +20,9 @@ inkl. Beleg-Zuordnung zu Reisen/Terminen und Unterstützung der Reisekostenabrec
 **Live:** https://codingwatzz.github.io/timesync/
 **Repo:** https://github.com/codingwatzz/timesync (öffentlich, main-Branch, Tag `v0.1.0`)
 **Nutzer:** Raoul Hübner, sqior medical GmbH
+
+**Update 17.12.2026:** Tagesprüfung – Monatsansicht markiert Wochentag + Datum gelb, wenn ein
+Tag geprüft werden sollte; Grund + "passt so" in der Tagesansicht (siehe Kapitel "Tagesprüfung").
 
 ## Für Claude: erster Schritt im nächsten Thread
 
@@ -199,6 +202,7 @@ TagesEintrag {
   reiseland, reiseart,
   fr, mi, ab,                  // Mahlzeiten von Firma bezahlt
   receiptIds: string[],
+  geprueft?: string[],         // NEU 17.12.2026: per "passt so" bestätigte Prüf-Hinweise (IDs)
 }
 
 BelegMeta {
@@ -206,6 +210,7 @@ BelegMeta {
   feld?: '' | 'transport' | 'hotel' | 'bewirtung' | 'sonstiges',
   // NEU (06.09.2026): rein informative Zuordnung zu einem Kostenfeld, steuert nur die
   // "Kein Beleg zugeordnet"-Warnung in DetailSheet.tsx - fließt NICHT in den Export ein.
+  fruehstueckTage?: string[], // NEU 17.12.2026: nur Hotel - Tage mit Frühstück laut Rechnung
 }
 ```
 
@@ -328,6 +333,37 @@ vertraglich vereinbart gearbeitet wurde - nicht "Soll erfüllt?".
 - `DayRow.tsx`: Flag "⚠ Keine Arbeitszeit erfasst" (wiederverwendet .flag.warn)
 - `ExportView.tsx`: warn-banner über der Vorschau-Tabelle
 
+## Tagesprüfung – gelbes Datum (17.12.2026)
+
+Nutzerwunsch: Tage, an denen etwas nicht zu passen scheint, in der Monatsansicht markieren.
+Eine Quelle der Wahrheit: `core/tagesPruefung.ts` (`pruefeTag`, `pruefeGeladenenTag`), genutzt von
+`DayRow` (Wochentag + Datum gelb, Token `--color-pruefen`, Klasse `.pruefen`), `DetailSheet`
+(Kasten `#pruefHinweise` "Bitte prüfen" mit Grund, "passt so"-Knopf `.passt-so`) und `ExportView`
+(`#pruefTageWarn`). Die bisherigen Flags (Reiseart fehlt, Beleg fehlt, Keine Arbeitszeit) bleiben.
+
+Abgestimmte Regeln (Nutzer 17.12.2026):
+- Widersprüche auch an zukünftigen Tagen, FEHLENDES (Beleg, Beschreibung, Reiseart) erst ab dem
+  Tag selbst; fehlende Arbeitszeit wie bisher erst ab dem Folgetag.
+- KEINE Prüfung "mehr als 6 h ohne Pause" (macht der Nutzer oft). Geprüft: > 9 h Arbeit mit
+  < 30 min Pause (Lücke zwischen zwei Schichten zählt als Pause), > 10 h.
+- Weiche Hinweise sind per "passt so" je Tag abhakbar (`TagesEintrag.geprueft`), harte nicht.
+- Hart: Arbeitszeit fehlt, Schicht unplausibel, Schichten überlappen, Reisedaten bei
+  Homeoffice an, Reiseart fehlt, Beschreibung fehlt (extern/Reiseart/Reisekosten), Betrag ohne
+  Beleg, Beleg ohne Kostenfeld, Beleg zugeordnet ohne Betrag.
+- Weich: > 10 h, > 9 h/< 30 min Pause, Arbeit an freiem Tag, Reisekosten an Urlaub/Krank,
+  Reisetag-Abfolge (nach Anreise/24h muss 24h/Abreise folgen, vor Abreise/24h muss Anreise/24h
+  liegen), Hotel nicht am Anreisetag, Anreise ohne Hotel, Frühstück laut Hotelrechnung aber
+  nicht markiert, Bewirtung ohne Mittag/Abend, Mahlzeit ohne Reiseart, Beleg doppelt (Name).
+- Frühstück: `core/belegRegeln.ts::fruehstueckTageAusHotel` (Datum aus der Frühstückszeile,
+  sonst jeder Morgen nach einer Nacht; "ohne/exkl. Frühstück" zählt nicht). Neue Belege aus dem
+  Zuordnungsdialog speichern `BelegMeta.fruehstueckTage`; ältere Hotelbelege werden beim Laden
+  des Monats auf dem Gerät gelesen (`lib/fruehstueck.ts`, nichts wird zurückgeschrieben).
+  Fotos/Scans: keine automatische Frühstücksprüfung.
+- `useMonthEntries` lädt zusätzlich den letzten Tag des Vormonats + ersten des Folgemonats
+  (Reisetag-Abfolge über den Monatswechsel) und die Belege des Vortags (Frühstück am 1.).
+  Belege eines Tages werden erst geprüft, wenn ALLE seine Belege geladen sind; nach dem
+  Schließen der Tagesansicht lädt `reloadBelege()` neu.
+
 ## Backup
 
 Vierte Datei im ZIP (`backupExport.ts`) – alle Einträge + Belege als echte Dateien (Base64).
@@ -339,7 +375,7 @@ für einen vollständigen Restore braucht es die Export-Datei jedes einzelnen Mo
 
 ## Testing
 
-- **380 Unit-Tests** (Vitest, Stand 14.12.2026) - `tsc --strict`: 0 Fehler. Funktionstests der
+- **424 Unit-Tests** (Vitest, Stand 17.12.2026) - `tsc --strict`: 0 Fehler. Funktionstests der
   optionalen KI-Funktion: `node --test functions/beleg-erkennung/test/funktion.test.js`. `cd app && npm run
   test`. `npm run verify` bündelt Test+Lint+Build – IMMER vor einem Push, der einen
   Live-Zyklus auslöst.

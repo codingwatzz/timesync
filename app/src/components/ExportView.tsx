@@ -16,9 +16,11 @@ interface ExportViewProps {
   store: KVStore | null;
   onBack: () => void;
   showToast: (msg: string) => void;
+  /** Offene Prüf-Hinweise je Tag (core/tagesPruefung.ts) - optional. */
+  pruefungen?: Record<string, { id: string }[]>;
 }
 
-export function ExportView({ year, month, entries, store, onBack, showToast }: ExportViewProps) {
+export function ExportView({ year, month, entries, store, onBack, showToast, pruefungen = {} }: ExportViewProps) {
   const [erstelltZip, setErstelltZip] = useState(false);
 
   const zeilen = entriesToZeilen(year, month, entries);
@@ -37,6 +39,13 @@ export function ExportView({ year, month, entries, store, onBack, showToast }: E
       fehlendeTage.push(`${pad(d)}.${pad(month)}.`);
     }
   }
+
+  // Tage mit offenen Prüf-Hinweisen (gelb in der Monatsansicht) - fehlende Arbeitszeit hat
+  // oben schon einen eigenen Hinweis und zählt hier nicht doppelt.
+  const pruefTage = Object.entries(pruefungen)
+    .filter(([key, funde]) => key.startsWith(`${year}-${pad(month)}-`) && funde.some((f) => f.id !== 'arbeitszeit-fehlt'))
+    .map(([key]) => `${key.slice(8, 10)}.${key.slice(5, 7)}.`)
+    .sort();
 
   async function handleZipDownload() {
     if (!store) {
@@ -81,6 +90,15 @@ export function ExportView({ year, month, entries, store, onBack, showToast }: E
           <AlertTriangle size={15} className="flex-shrink-0" strokeWidth={2.25} />
           {fehlendeTage.length} Arbeitstag{fehlendeTage.length !== 1 ? 'e' : ''} ohne erfasste
           Arbeitszeit: {fehlendeTage.join(', ')}
+        </div>
+      )}
+      {pruefTage.length > 0 && (
+        <div
+          id="pruefTageWarn"
+          className="mt-3.5 flex items-center gap-1.5 rounded-lg border border-warning/40 bg-warning-soft px-3 py-2.5 text-xs font-semibold text-warning"
+        >
+          <AlertTriangle size={15} className="flex-shrink-0" strokeWidth={2.25} />
+          {pruefTage.length} Tag{pruefTage.length !== 1 ? 'e' : ''} zu prüfen (gelb markiert): {pruefTage.join(', ')}
         </div>
       )}
       <div className="mt-3.5 overflow-x-auto rounded-lg border border-border bg-surface p-2.5">

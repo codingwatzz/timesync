@@ -38,6 +38,10 @@ export interface TagesEintrag {
   mi: boolean; // Mittagessen durch Firma bezahlt
   ab: boolean; // Abendessen durch Firma bezahlt
   receiptIds: string[];
+  /** IDs der Prüfhinweise (core/tagesPruefung.ts), die der Nutzer für diesen Tag mit
+   * "passt so" bestätigt hat - die gelbe Markierung entfällt dann für diesen Hinweis.
+   * Optional: ältere Einträge haben das Feld nicht. */
+  geprueft?: string[];
 }
 
 export type BelegFeld = '' | 'transport' | 'hotel' | 'bewirtung' | 'sonstiges';
@@ -54,6 +58,9 @@ export interface BelegMeta {
   // nicht den Export - dient nur der Warnung "Betrag ohne Beleg" in der Tagesansicht.
   feld?: BelegFeld;
   dataUrl?: string | null; // wird nur bei Bedarf nachgeladen (kann groß sein)
+  /** Nur Hotelrechnungen: Tage (YYYY-MM-DD), an denen laut Rechnung Frühstück enthalten war
+   * (core/belegRegeln.ts). Fehlt das Feld, wurde der Beleg noch nicht darauf ausgewertet. */
+  fruehstueckTage?: string[];
 }
 
 /** Vorschlag aus der Belegerkennung (Regeln auf dem Gerät: core/belegRegeln.ts, oder optional
@@ -71,6 +78,8 @@ export interface BelegVorschlag {
   naechte: number | null;
   sicherheit: 'hoch' | 'mittel' | 'niedrig';
   hinweis: string;
+  /** Nur Hotel: Tage mit Frühstück laut Rechnung (YYYY-MM-DD), sonst leer/fehlend. */
+  fruehstueckTage?: string[];
   /** Woher der Vorschlag stammt: Regeln auf dem Gerät ('pdf') oder KI ('ki'). */
   quelle?: 'pdf' | 'ki';
 }

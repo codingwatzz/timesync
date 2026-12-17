@@ -127,7 +127,8 @@ function BelegSchritt({
     setBusy(true);
     setFehler(null);
     try {
-      await onZuordnen(aktuell, { tag, feld, betrag: feld && betragZahl > 0 ? betragZahl : null, beschreibung });
+      const fruehstueckTage = erkennung.status === 'fertig' ? erkennung.vorschlag.fruehstueckTage : undefined;
+      await onZuordnen(aktuell, { tag, feld, betrag: feld && betragZahl > 0 ? betragZahl : null, beschreibung, fruehstueckTage });
       setBusy(false);
       weiter(tag);
     } catch (e) {

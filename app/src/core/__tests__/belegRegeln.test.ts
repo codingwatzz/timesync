@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { belegAusText, datumAusDeutsch, betragAusDeutsch } from '../belegRegeln';
+import { belegAusText, datumAusDeutsch, betragAusDeutsch, fruehstueckTageAusHotel } from '../belegRegeln';
 
 // Anonymisierte Texte echter Belege des Nutzers (so wie pdf.js sie ausliest - inkl. eines
 // Private-Use-Zeichens U+E088 statt Bindestrich in der Hotelrechnung).
@@ -23,6 +23,30 @@ describe('belegAusText – echte Belege', () => {
       betrag: 153.24, beschreibung: 'Deutsches Haus Bonn, 1 Nacht', sicherheit: 'hoch',
     });
     expect(v.hinweis).toMatch(/Frühstück/);
+    // Frühstück steht in der Rechnung auf dem Morgen nach der Anreise
+    expect(v.fruehstueckTage).toEqual(['2026-11-18']);
+  });
+});
+
+describe('fruehstueckTageAusHotel', () => {
+  it('nimmt das Datum aus der Frühstückszeile', () => {
+    expect(fruehstueckTageAusHotel(['Frühstück 08.12.2026 15,00', 'Frühstück 09.12.2026 15,00'], '2026-12-07', 2))
+      .toEqual(['2026-12-08', '2026-12-09']);
+  });
+  it('ohne Datum: jeder Morgen nach einer Übernachtung', () => {
+    expect(fruehstueckTageAusHotel(['Übernachtung inkl. Frühstück'], '2026-12-30', 3))
+      .toEqual(['2026-12-31', '2027-01-01', '2027-01-02']);
+  });
+  it('"ohne Frühstück" / "Frühstück nicht inklusive" zählt nicht', () => {
+    expect(fruehstueckTageAusHotel(['Übernachtung ohne Frühstück'], '2026-12-07', 1)).toEqual([]);
+    expect(fruehstueckTageAusHotel(['Frühstück nicht inklusive'], '2026-12-07', 1)).toEqual([]);
+    expect(fruehstueckTageAusHotel(['Room only, excl. breakfast'], '2026-12-07', 1)).toEqual([]);
+  });
+  it('kein Frühstück erwähnt -> leer, Hotel ohne Frühstück hat keinen Hinweis', () => {
+    expect(fruehstueckTageAusHotel(['Übernachtung EZ 119,00'], '2026-12-07', 1)).toEqual([]);
+    const v = belegAusText(`Hotel Am Markt Mannheim\nRechnung Nr. 4711\nAnreise: 07.12.2026\nAbreise: 08.12.2026\nÜbernachtung ohne Frühstück 119,00 €\nZu zahlender Betrag 119,00 €`)!;
+    expect(v.fruehstueckTage).toEqual([]);
+    expect(v.hinweis).toBe('');
   });
 });
 

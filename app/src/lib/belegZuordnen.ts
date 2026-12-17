@@ -56,6 +56,8 @@ export interface BelegWerte {
   betrag?: number | null;
   /** Wird nur gesetzt, wenn der Tag noch keine Beschreibung hat - nie überschrieben. */
   beschreibung?: string;
+  /** Nur Hotel: Frühstückstage laut Rechnung (aus der Erkennung) - für die Tagesprüfung. */
+  fruehstueckTage?: string[];
 }
 
 /** Neuer Betrag eines Kostenfelds, wenn `betrag` hinzukommt (als Formular-String "62,40"). */
@@ -77,6 +79,7 @@ export async function belegZuTagSpeichern(
   const name = pdf ? file.name : `${file.name.replace(/\.[^.]+$/, '') || 'Foto'}.pdf`;
   const rid = 'r' + Date.now() + Math.random().toString(36).slice(2, 7);
   const meta: BelegMeta = { id: rid, name, mime: 'application/pdf', dataUrl, createdAt: Date.now(), date: dateKey, feld };
+  if (feld === 'hotel' && werte.fruehstueckTage) meta.fruehstueckTage = werte.fruehstueckTage;
 
   markPendingReceiptLink(dateKey, rid);
   try {
