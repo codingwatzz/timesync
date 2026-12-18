@@ -97,6 +97,12 @@ export function pruefeTag(k: PruefKontext): PruefFund[] {
   const ae = reiseartVon(e);
   const vorOrt = istVorOrtTag(e);
   const arbeitMin = arbeitszeitMinuten(e);
+  // Deutschlandticket (Monatsabo) zählt auch im Homeoffice nicht als Reise - auch wenn es
+  // (ältere Belegerkennung) unter Transport statt Sonstiges eingetragen ist (Nutzer 18.12.2026).
+  const transportBelege = (k.belege ?? []).filter((b) => b.feld === 'transport');
+  const transportNurDTicket = transportBelege.length > 0
+    && transportBelege.every((b) => b.deutschlandticket || DEUTSCHLANDTICKET.test(b.name));
+  const transportReise = toNumber(e.transport) > 0 && !transportNurDTicket;
 
   if (schichtUnplausibel(e.start, e.ende, e.pause) || schichtUnplausibel(e.start2, e.ende2, e.pause2)) {
     add('schicht-unplausibel', 'Ende liegt vor Start (oder die Pause ist zu lang) – diese Zeit zählt als 0 Std.');
@@ -118,13 +124,13 @@ export function pruefeTag(k: PruefKontext): PruefFund[] {
     add('arbeit-an-freiem-tag', 'Arbeitszeit an einem freien Tag (Urlaub/Krank/Gleitfrei/Feiertag).', true);
   }
   if ((k.typ === 'U' || k.typ === 'K')
-    && (toNumber(e.km) > 0 || toNumber(e.transport) > 0 || toNumber(e.hotel) > 0 || toNumber(e.bewirtung) > 0 || ae)) {
+    && (toNumber(e.km) > 0 || transportReise || toNumber(e.hotel) > 0 || toNumber(e.bewirtung) > 0 || ae)) {
     add('reise-an-freiem-tag', 'Reisekosten oder Reiseart an einem Urlaubs-/Kranktag.', true);
   }
 
   // --- Homeoffice / extern / Reiseart ------------------------------------------------
   if (k.typ === 'A' && e.ho
-    && (toNumber(e.km) > 0 || toNumber(e.transport) > 0 || toNumber(e.hotel) > 0 || toNumber(e.bewirtung) > 0 || e.reiseart)) {
+    && (toNumber(e.km) > 0 || transportReise || toNumber(e.hotel) > 0 || toNumber(e.bewirtung) > 0 || e.reiseart)) {
     add('reise-im-homeoffice', 'Homeoffice ist an, aber Fahrt-/Reisedaten sind eingetragen (im Homeoffice ausgeblendet, gehen aber in die Spesenabrechnung).');
   }
   if (abHeute && vorOrt && !e.reiseart) {
@@ -165,7 +171,7 @@ export function pruefeTag(k: PruefKontext): PruefFund[] {
 
   // --- Beschreibung ------------------------------------------------------------------
   const brauchtAnlass = (k.typ === 'A' && !e.ho) || Boolean(ae)
-    || toNumber(e.km) > 0 || toNumber(e.transport) > 0 || toNumber(e.hotel) > 0 || toNumber(e.bewirtung) > 0;
+    || toNumber(e.km) > 0 || transportReise || toNumber(e.hotel) > 0 || toNumber(e.bewirtung) > 0;
   if (abHeute && brauchtAnlass && !e.beschreibung.trim()) {
     add('beschreibung-fehlt', 'Beschreibung fehlt (Anlass/Ort für den Tag außerhalb des Homeoffice).');
   }

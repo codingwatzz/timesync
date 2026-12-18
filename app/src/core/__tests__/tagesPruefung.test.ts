@@ -185,3 +185,11 @@ describe('pruefeTag – Deutschlandticket am Monatsersten (Nutzerregel 18.12.202
     expect(ids({ entry: eintrag() })).toEqual([]);
   });
 });
+
+describe('pruefeTag – Deutschlandticket im Homeoffice', () => {
+  it('Deutschlandticket unter Transport an Homeoffice-Tag ist ok, andere Fahrkarte nicht', () => {
+    const e = eintrag({ transport: '58' });
+    expect(ids({ key: '2026-12-01', entry: e, belege: [{ id: 'b', name: 'Rechnung.pdf', feld: 'transport', deutschlandticket: true }] })).toEqual([]);
+    expect(ids({ entry: e, belege: [{ id: 'b', name: 'Fahrkarte Bonn.pdf', feld: 'transport' }] })).toContain('reise-im-homeoffice');
+  });
+});
