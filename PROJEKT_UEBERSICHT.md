@@ -1,11 +1,11 @@
 # Projekt: Zeiterfassung & Spesenabrechnung
 
-**Stand: 14.12.2026.** V01 (08.09.2026, Git-Tag `v0.1.0`) plus großes Update vom 14.12.2026:
+**Stand: 18.12.2026.** V01 (08.09.2026, Git-Tag `v0.1.0`) plus großes Update vom 14.12.2026:
 Mehrarbeit-Auswertung inkl. PNG fürs Personalgespräch, Homeoffice/extern-Statistik,
 Gleitfrei = Überstundenabbau (auch im Export), Belege per Android-"Teilen" empfangen,
 Belegerkennung aus PDF-Text ohne KI (DB/Hotel), "Beleg hinzufügen"-Knopf, UI-Feinschliff
 (Tagestypen ausgeschrieben, Kontrast, PWA-Farben), neues App-Symbol. `npm run verify`:
-424 Tests grün, `tsc --strict` 0 Fehler. Diese Datei ist die Quelle der Wahrheit – nicht der
+436 Tests grün (Stand 18.12.2026), `tsc --strict` 0 Fehler. Diese Datei ist die Quelle der Wahrheit – nicht der
 Chatverlauf.
 
 **Seit 14.12.2026 kein Personal Access Token mehr nötig:** Claude arbeitet über die
@@ -23,6 +23,10 @@ inkl. Beleg-Zuordnung zu Reisen/Terminen und Unterstützung der Reisekostenabrec
 
 **Update 17.12.2026:** Tagesprüfung – Monatsansicht markiert Wochentag + Datum gelb, wenn ein
 Tag geprüft werden sollte; Grund + "passt so" in der Tagesansicht (siehe Kapitel "Tagesprüfung").
+
+**Update 18.12.2026:** Pflicht-Rechnung DB Deutschlandticket am 1. jedes Monats (harter
+Hinweis); Deutschlandticket unter Transport löst keine Reise-Warnungen mehr aus (siehe Kapitel
+"Tagesprüfung").
 
 ## Für Claude: erster Schritt im nächsten Thread
 
@@ -211,6 +215,7 @@ BelegMeta {
   // NEU (06.09.2026): rein informative Zuordnung zu einem Kostenfeld, steuert nur die
   // "Kein Beleg zugeordnet"-Warnung in DetailSheet.tsx - fließt NICHT in den Export ein.
   fruehstueckTage?: string[], // NEU 17.12.2026: nur Hotel - Tage mit Frühstück laut Rechnung
+  deutschlandticket?: boolean, // NEU 18.12.2026: Rechnung DB Deutschlandticket (nur am 1. ermittelt)
 }
 ```
 
@@ -347,9 +352,17 @@ Abgestimmte Regeln (Nutzer 17.12.2026):
 - KEINE Prüfung "mehr als 6 h ohne Pause" (macht der Nutzer oft). Geprüft: > 9 h Arbeit mit
   < 30 min Pause (Lücke zwischen zwei Schichten zählt als Pause), > 10 h.
 - Weiche Hinweise sind per "passt so" je Tag abhakbar (`TagesEintrag.geprueft`), harte nicht.
-- Hart: Arbeitszeit fehlt, Schicht unplausibel, Schichten überlappen, Reisedaten bei
+- Hart: Deutschlandticket-Rechnung fehlt (1. des Monats), Arbeitszeit fehlt, Schicht unplausibel, Schichten überlappen, Reisedaten bei
   Homeoffice an, Reiseart fehlt, Beschreibung fehlt (extern/Reiseart/Reisekosten), Betrag ohne
   Beleg, Beleg ohne Kostenfeld, Beleg zugeordnet ohne Betrag.
+- **Deutschlandticket (18.12.2026):** Am 1. JEDES Monats muss die Rechnung für das DB
+  Deutschlandticket hängen, sonst harter Hinweis `deutschlandticket-fehlt` (ab dem Tag selbst,
+  unabhängig vom Tagestyp, auch ohne Tageseintrag). Erkennung: `BelegMeta.deutschlandticket`
+  (beim Speichern ermittelt) -> Dateiname -> PDF-Text (`lib/deutschlandticket.ts`, nur Belege am
+  Monatsersten; Muster `core/belegRegeln.ts::DEUTSCHLANDTICKET`, auch "Deutschland-Ticket"/
+  "D-Ticket"). Belegerkennung ordnet solche Rechnungen Sonstiges am 1. des Leistungsmonats zu.
+  Ein Transport-Betrag, dessen Transport-Belege ALLE Deutschlandticket sind, gilt nicht als
+  Reise (keine Warnung Homeoffice/Urlaub/Beschreibung fehlt) - ältere Belege liegen unter Transport.
 - Weich: > 10 h, > 9 h/< 30 min Pause, Arbeit an freiem Tag, Reisekosten an Urlaub/Krank,
   Reisetag-Abfolge (nach Anreise/24h muss 24h/Abreise folgen, vor Abreise/24h muss Anreise/24h
   liegen), Hotel nicht am Anreisetag, Anreise ohne Hotel, Frühstück laut Hotelrechnung aber
@@ -375,7 +388,7 @@ für einen vollständigen Restore braucht es die Export-Datei jedes einzelnen Mo
 
 ## Testing
 
-- **424 Unit-Tests** (Vitest, Stand 17.12.2026) - `tsc --strict`: 0 Fehler. Funktionstests der
+- **436 Unit-Tests** (Vitest, Stand 18.12.2026) - `tsc --strict`: 0 Fehler. Funktionstests der
   optionalen KI-Funktion: `node --test functions/beleg-erkennung/test/funktion.test.js`. `cd app && npm run
   test`. `npm run verify` bündelt Test+Lint+Build – IMMER vor einem Push, der einen
   Live-Zyklus auslöst.

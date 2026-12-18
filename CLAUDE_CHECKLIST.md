@@ -3,9 +3,15 @@
 Diese Datei existiert, weil Claude sich zwischen Chat-Sitzungen an nichts erinnert. Sie ist das
 Gedächtnis. **Vor Beginn jeder Aufgabe in diesem Projekt: diese Datei lesen.**
 
-**Stand 14.12.2026:** V01 (08.09.2026, Tag `v0.1.0`) plus großes Update vom 14.12.2026
-(Mehrarbeit-Auswertung, Teilen-Ziel, Belegerkennung ohne KI, UI-Feinschliff - siehe
-`PROJEKT_UEBERSICHT.md`). Diese Checkliste bleibt für JEDE Aufgabe verbindlich.
+**Stand 18.12.2026:** V01 (08.09.2026, Tag `v0.1.0`) plus großes Update vom 14.12.2026
+(Mehrarbeit-Auswertung, Teilen-Ziel, Belegerkennung ohne KI, UI-Feinschliff), Tagesprüfung
+(17.12.2026) und Deutschlandticket-Regel (18.12.2026) - siehe `PROJEKT_UEBERSICHT.md`.
+Diese Checkliste bleibt für JEDE Aufgabe verbindlich.
+
+**Lehre 18.12.2026:** Neue Prüfregeln immer gegen ALLE bestehenden Regeln in
+`core/tagesPruefung.ts` gegenlesen, die dasselbe Feld werten (z.B. `transport` steckt in
+Homeoffice-, Urlaub/Krank- und Beschreibungs-Regel) - sonst blockiert eine harte Altregel den
+neuen Fall (real passiert: Deutschlandticket unter Transport an Homeoffice-Tag).
 
 **Neu seit 14.12.2026 (bewährt):**
 - **GitHub-Zugriff über die claude.ai-GitHub-Verbindung** (`add_repo` mit `access: push`,

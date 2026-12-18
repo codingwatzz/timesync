@@ -11,6 +11,8 @@
 //  - Mehr als 9 h Arbeit mit weniger als 30 min Pause (nicht 45 min) wird gemeldet.
 //  - Am 1. jedes Monats muss die Rechnung für das DB Deutschlandticket hängen (Nutzerregel
 //    18.12.2026, harter Hinweis, ab dem Tag selbst; unabhängig vom Tagestyp).
+//    Ein Transport-Betrag, dessen Transport-Belege ALLE Deutschlandticket sind, gilt nicht als
+//    Reise (keine Warnung Homeoffice/Urlaub/Krank/Beschreibung fehlt).
 //  - Weiche Hinweise (bestaetigbar: true) lassen sich je Tag mit "passt so" abhaken
 //    (TagesEintrag.geprueft) - der Tag ist dann nicht mehr gelb.
 //
