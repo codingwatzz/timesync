@@ -5,7 +5,7 @@ Mehrarbeit-Auswertung inkl. PNG fürs Personalgespräch, Homeoffice/extern-Stati
 Gleitfrei = Überstundenabbau (auch im Export), Belege per Android-"Teilen" empfangen,
 Belegerkennung aus PDF-Text ohne KI (DB/Hotel), "Beleg hinzufügen"-Knopf, UI-Feinschliff
 (Tagestypen ausgeschrieben, Kontrast, PWA-Farben), neues App-Symbol. `npm run verify`:
-436 Tests grün (Stand 18.12.2026), `tsc --strict` 0 Fehler. Diese Datei ist die Quelle der Wahrheit – nicht der
+440 Tests grün (Stand 18.12.2026), `tsc --strict` 0 Fehler. Diese Datei ist die Quelle der Wahrheit – nicht der
 Chatverlauf.
 
 **Seit 14.12.2026 kein Personal Access Token mehr nötig:** Claude arbeitet über die
@@ -25,8 +25,8 @@ inkl. Beleg-Zuordnung zu Reisen/Terminen und Unterstützung der Reisekostenabrec
 Tag geprüft werden sollte; Grund + "passt so" in der Tagesansicht (siehe Kapitel "Tagesprüfung").
 
 **Update 18.12.2026:** Pflicht-Rechnung DB Deutschlandticket am 1. jedes Monats (harter
-Hinweis); Deutschlandticket unter Transport löst keine Reise-Warnungen mehr aus (siehe Kapitel
-"Tagesprüfung").
+Hinweis); Deutschlandticket unter Transport löst keine Reise-Warnungen mehr aus; extern ohne
+Zugticket/km -> weicher Hinweis (siehe Kapitel "Tagesprüfung").
 
 ## Für Claude: erster Schritt im nächsten Thread
 
@@ -363,7 +363,8 @@ Abgestimmte Regeln (Nutzer 17.12.2026):
   "D-Ticket"). Belegerkennung ordnet solche Rechnungen Sonstiges am 1. des Leistungsmonats zu.
   Ein Transport-Betrag, dessen Transport-Belege ALLE Deutschlandticket sind, gilt nicht als
   Reise (keine Warnung Homeoffice/Urlaub/Beschreibung fehlt) - ältere Belege liegen unter Transport.
-- Weich: > 10 h, > 9 h/< 30 min Pause, Arbeit an freiem Tag, Reisekosten an Urlaub/Krank,
+- Weich: extern ohne Zugticket/km (`extern-ohne-fahrt`, 18.12.2026: Typ A + Homeoffice aus,
+  kein km und kein Transport außer Deutschlandticket; nicht an 24h-/Abreisetagen), > 10 h, > 9 h/< 30 min Pause, Arbeit an freiem Tag, Reisekosten an Urlaub/Krank,
   Reisetag-Abfolge (nach Anreise/24h muss 24h/Abreise folgen, vor Abreise/24h muss Anreise/24h
   liegen), Hotel nicht am Anreisetag, Anreise ohne Hotel, Frühstück laut Hotelrechnung aber
   nicht markiert, Bewirtung ohne Mittag/Abend, Mahlzeit ohne Reiseart, Beleg doppelt (Name).
@@ -388,7 +389,7 @@ für einen vollständigen Restore braucht es die Export-Datei jedes einzelnen Mo
 
 ## Testing
 
-- **436 Unit-Tests** (Vitest, Stand 18.12.2026) - `tsc --strict`: 0 Fehler. Funktionstests der
+- **440 Unit-Tests** (Vitest, Stand 18.12.2026) - `tsc --strict`: 0 Fehler. Funktionstests der
   optionalen KI-Funktion: `node --test functions/beleg-erkennung/test/funktion.test.js`. `cd app && npm run
   test`. `npm run verify` bündelt Test+Lint+Build – IMMER vor einem Push, der einen
   Live-Zyklus auslöst.

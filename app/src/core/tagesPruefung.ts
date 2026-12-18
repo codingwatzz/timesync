@@ -13,6 +13,8 @@
 //    18.12.2026, harter Hinweis, ab dem Tag selbst; unabhängig vom Tagestyp).
 //    Ein Transport-Betrag, dessen Transport-Belege ALLE Deutschlandticket sind, gilt nicht als
 //    Reise (keine Warnung Homeoffice/Urlaub/Krank/Beschreibung fehlt).
+//  - Extern (Typ A, Homeoffice aus) ohne Zugticket und ohne km -> weicher Hinweis, ab dem Tag
+//    selbst; nicht an 24h-/Abreisetagen (Nutzer 18.12.2026).
 //  - Weiche Hinweise (bestaetigbar: true) lassen sich je Tag mit "passt so" abhaken
 //    (TagesEintrag.geprueft) - der Tag ist dann nicht mehr gelb.
 //
@@ -134,6 +136,13 @@ export function pruefeTag(k: PruefKontext): PruefFund[] {
   if (k.typ === 'A' && e.ho
     && (toNumber(e.km) > 0 || transportReise || toNumber(e.hotel) > 0 || toNumber(e.bewirtung) > 0 || e.reiseart)) {
     add('reise-im-homeoffice', 'Homeoffice ist an, aber Fahrt-/Reisedaten sind eingetragen (im Homeoffice ausgeblendet, gehen aber in die Spesenabrechnung).');
+  }
+  // Extern ohne Zugticket und ohne Kilometer (Nutzer 18.12.2026, weich: z.B. mitgefahren).
+  // Mitten in einer Reise (24h) und am Abreisetag nicht - die Fahrkarte hängt meist am Anreisetag.
+  // Ein reines Deutschlandticket zählt nicht als Fahrt zum Termin (transportReise).
+  if (abHeute && k.typ === 'A' && !e.ho && !(toNumber(e.km) > 0) && !transportReise
+    && ae !== 'Abwesenheitstag (24h)' && ae !== 'Abreisetag') {
+    add('extern-ohne-fahrt', 'Externer Termin, aber weder Zugticket (Transport) noch Kilometer eingetragen.', true);
   }
   if (abHeute && vorOrt && !e.reiseart) {
     add('reiseart-fehlt', 'Extern unterwegs, aber keine Art des Reisetages gewählt.');

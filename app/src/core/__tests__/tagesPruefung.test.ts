@@ -12,7 +12,7 @@ function eintrag(over: Partial<TagesEintrag> = {}): TagesEintrag {
   return { ...emptyEntry(2026, 12, 9), start: '08:00', ende: '16:00', pause: '30', ...over };
 }
 function extern(over: Partial<TagesEintrag> = {}): TagesEintrag {
-  return eintrag({ ho: false, beschreibung: 'Kunde Bonn', reiseart: 'Abwesenheitstag (>8h)', ...over });
+  return eintrag({ ho: false, beschreibung: 'Kunde Bonn', reiseart: 'Abwesenheitstag (>8h)', km: '80', ...over });
 }
 function ids(k: Partial<PruefKontext>): string[] {
   return pruefeTag({ key: KEY, typ: 'A', heute: HEUTE, belege: [], entry: undefined, ...k }).map((f) => f.id);
@@ -191,5 +191,27 @@ describe('pruefeTag – Deutschlandticket im Homeoffice', () => {
     const e = eintrag({ transport: '58' });
     expect(ids({ key: '2026-12-01', entry: e, belege: [{ id: 'b', name: 'Rechnung.pdf', feld: 'transport', deutschlandticket: true }] })).toEqual([]);
     expect(ids({ entry: e, belege: [{ id: 'b', name: 'Fahrkarte Bonn.pdf', feld: 'transport' }] })).toContain('reise-im-homeoffice');
+  });
+});
+
+describe('pruefeTag – extern ohne Fahrt (Nutzerregel 18.12.2026)', () => {
+  it('extern ohne Zugticket und ohne km -> weicher Hinweis', () => {
+    expect(ids({ entry: extern({ km: '' }) })).toEqual(['extern-ohne-fahrt']);
+    const f = pruefeTag({ key: KEY, typ: 'A', heute: HEUTE, belege: [], entry: extern({ km: '' }) });
+    expect(f[0].bestaetigbar).toBe(true);
+  });
+  it('Zugticket oder km reicht', () => {
+    expect(ids({ entry: extern({ km: '' , transport: '89,90' }), belege: [{ id: 'b', name: 'DB.pdf', feld: 'transport' }] })).toEqual([]);
+    expect(ids({ entry: extern({ km: '120' }) })).toEqual([]);
+  });
+  it('nur Deutschlandticket unter Transport zählt nicht als Fahrt', () => {
+    expect(ids({ key: '2026-12-01', entry: extern({ km: '', transport: '58' }), belege: [{ id: 'b', name: 'Deutschlandticket.pdf', feld: 'transport' }] }))
+      .toEqual(['extern-ohne-fahrt']);
+  });
+  it('nicht an 24h-/Abreisetagen, nicht im Homeoffice, nicht in der Zukunft', () => {
+    expect(ids({ entry: extern({ km: '', reiseart: 'Abwesenheitstag (24h)' }), vortag: extern({ reiseart: 'Anreisetag', hotel: '100' }) })).not.toContain('extern-ohne-fahrt');
+    expect(ids({ entry: extern({ km: '', reiseart: 'Abreisetag' }) })).not.toContain('extern-ohne-fahrt');
+    expect(ids({ entry: eintrag() })).toEqual([]);
+    expect(ids({ key: '2026-12-21', entry: extern({ km: '' }) })).toEqual([]);
   });
 });
