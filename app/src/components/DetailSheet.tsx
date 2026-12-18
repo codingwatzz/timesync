@@ -13,6 +13,7 @@ import { Paperclip, Camera, FileText, X, Plus, AlertTriangle, ShieldAlert, Check
 import { pruefeGeladenenTag } from '../core/tagesPruefung';
 import type { GeladeneDaten } from '../core/tagesPruefung';
 import { fruehstueckTageErmitteln } from '../lib/fruehstueck';
+import { mitDeutschlandticketInfo } from '../lib/deutschlandticket';
 import type { TagesEintrag, Wochentyp, BelegMeta, BelegFeld } from '../core/types';
 
 // Kurzform-Labels nur für die Dropdown-ANZEIGE (Werte selbst bleiben unverändert, siehe
@@ -140,7 +141,10 @@ export function DetailSheet({ dateKey, entry: initialEntry, onSave, onClose, sho
   useEffect(() => {
     if (!store) return;
     let cancelled = false;
-    Promise.all(entry.receiptIds.map((id) => loadReceipt(store, id)))
+    Promise.all(entry.receiptIds.map(async (id) => {
+      const r = await loadReceipt(store, id);
+      return r ? mitDeutschlandticketInfo(r) : r;
+    }))
       .then((list) => {
         if (!cancelled) {
           setReceipts(list.filter((r): r is BelegMeta => r !== null));
@@ -227,7 +231,9 @@ export function DetailSheet({ dateKey, entry: initialEntry, onSave, onClose, sho
     if (!store) return;
     const dataUrl = await fileToDataURL(file);
     const rid = 'r' + Date.now() + Math.random().toString(36).slice(2, 7);
-    const meta: BelegMeta = { id: rid, name: file.name, mime: 'application/pdf', dataUrl, createdAt: Date.now(), date: dateKey };
+    const meta: BelegMeta = await mitDeutschlandticketInfo(
+      { id: rid, name: file.name, mime: 'application/pdf', dataUrl, createdAt: Date.now(), date: dateKey },
+    );
     // Absicht VOR den beiden Appwrite-Schreibvorgängen synchron vermerken - falls die Seite
     // dazwischen unterbrochen wird, kann die Verknüpfung beim nächsten App-Start nachgeholt
     // werden (siehe pendingReceiptLinks.ts).

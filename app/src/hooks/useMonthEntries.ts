@@ -7,6 +7,7 @@ import { belegFehltFuer } from '../core/entry';
 import { folgeTagKey, pruefeGeladenenTag } from '../core/tagesPruefung';
 import type { GeladeneDaten, PruefFund } from '../core/tagesPruefung';
 import { fruehstueckTageErmitteln } from '../lib/fruehstueck';
+import { mitDeutschlandticketInfo } from '../lib/deutschlandticket';
 import type { BelegMeta, TagesEintrag } from '../core/types';
 import type { KVStore } from '../store/types';
 
@@ -34,8 +35,10 @@ async function ladeBelege(
   const fruehstueck = new Set<string>();
   await Promise.all(alleIds.map(async (id) => {
     try {
-      const beleg = await loadReceipt(store, id);
-      if (!beleg) return;
+      const geladen = await loadReceipt(store, id);
+      if (!geladen) return;
+      // Am Monatsersten: ist das die Deutschlandticket-Rechnung? (nur im Speicher, nichts wird zurückgeschrieben)
+      const beleg = await mitDeutschlandticketInfo(geladen);
       const tage = await fruehstueckTageErmitteln(beleg);
       for (const t of tage ?? []) fruehstueck.add(t);
       metas[id] = { ...beleg, dataUrl: undefined };

@@ -158,3 +158,30 @@ describe('Hilfsfunktionen', () => {
       .toEqual(['2026-12-08', '2026-12-09']);
   });
 });
+
+describe('pruefeTag – Deutschlandticket am Monatsersten (Nutzerregel 18.12.2026)', () => {
+  const ERSTER = '2026-12-01';
+  it('1. ohne Deutschlandticket-Rechnung -> harter Hinweis, auch ohne Eintrag und an freien Tagen', () => {
+    expect(ids({ key: ERSTER, entry: eintrag() })).toEqual(['deutschlandticket-fehlt']);
+    expect(ids({ key: '2026-11-01', typ: 'W', entry: undefined })).toEqual(['deutschlandticket-fehlt']);
+    const f = pruefeTag({ key: ERSTER, typ: 'A', heute: HEUTE, belege: [], entry: eintrag() });
+    expect(f[0].bestaetigbar).toBe(false);
+  });
+  it('erkannt über Dateiname oder Merker -> kein Hinweis', () => {
+    expect(ids({ key: ERSTER, entry: eintrag(), belege: [{ id: 'b', name: 'Deutschland-Ticket Dez.pdf', feld: '' }] }))
+      .not.toContain('deutschlandticket-fehlt');
+    expect(ids({ key: ERSTER, entry: eintrag(), belege: [{ id: 'b', name: 'Rechnung_123.pdf', feld: '', deutschlandticket: true }] }))
+      .not.toContain('deutschlandticket-fehlt');
+  });
+  it('anderer Beleg am 1. reicht nicht', () => {
+    expect(ids({ key: ERSTER, entry: eintrag(), belege: [{ id: 'b', name: 'Taxi.pdf', feld: '', deutschlandticket: false }] }))
+      .toContain('deutschlandticket-fehlt');
+  });
+  it('zukünftiger 1. und Belege noch nicht geladen -> (noch) kein Hinweis', () => {
+    expect(ids({ key: '2027-01-01', typ: 'F', entry: undefined })).toEqual([]);
+    expect(ids({ key: ERSTER, entry: eintrag(), belege: undefined })).toEqual([]);
+  });
+  it('andere Tage sind nicht betroffen', () => {
+    expect(ids({ entry: eintrag() })).toEqual([]);
+  });
+});

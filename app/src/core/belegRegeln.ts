@@ -85,6 +85,19 @@ function vorschlag(v: Partial<BelegVorschlag> & Pick<BelegVorschlag, 'belegart' 
 // Deutsche Bahn
 // ---------------------------------------------------------------------------------------
 
+/** Erkennt das DB Deutschlandticket (auch "Deutschland-Ticket", "D-Ticket") in Text oder Dateiname. */
+export const DEUTSCHLANDTICKET = /Deutschland[\s_-]?ticket|(?<![a-z])D[\s_-]Ticket(?![a-z])/i;
+
+/** Deutschlandticket-Rechnung: gehört immer an den 1. des Monats (Nutzerregel 18.12.2026),
+ * Kostenfeld Sonstiges (Nahverkehr). Monat = Beginn des Leistungszeitraums, sonst erstes Datum. */
+function deutschlandticket(text: string): BelegVorschlag {
+  const lm = text.match(/(?:Leistungszeitraum|Leistungsdatum|Gültig(?:keit)?(?:\s*(?:ab|vom|von))?|Zeitraum)[^\d]{0,20}(\d{1,2})\.(\d{1,2})\.(\d{2,4})/i);
+  const erstes = (lm && datumAusDeutsch(lm[1], lm[2], lm[3])) || alleDaten(text)[0] || null;
+  const datum = erstes ? `${erstes.slice(0, 8)}01` : null;
+  const betrag = betragNachStichwort(text, ['Gesamtbetrag', 'Rechnungsbetrag', 'Endbetrag', 'zu zahlen(?:der Betrag)?', 'Gesamtsumme', 'Summe\\s*\\(?\\s*brutto\\s*\\)?', 'Summe', 'Betrag']) ?? groessterEuroBetrag(text);
+  return vorschlag({ belegart: 'deutschlandticket', kostenfeld: 'sonstiges', datum, betrag, beschreibung: 'Deutschlandticket' });
+}
+
 function istBahn(text: string): boolean {
   return /DB Fernverkehr|DB Regio|bahn\.de|Fahrkarte|Flexpreis|Sparpreis|BahnCard/i.test(text);
 }
@@ -246,6 +259,7 @@ export function belegAusText(text: string, dateiname = ''): BelegVorschlag | nul
   const sauber = text.replace(/[\u00a0\uE000-\uF8FF]/g, ' ');
   if (sauber.replace(/\s/g, '').length < 40) return null;
   const zeilen = sauber.split('\n').map((z) => z.trim()).filter(Boolean);
+  if (DEUTSCHLANDTICKET.test(sauber)) return deutschlandticket(sauber);
   if (istBahn(sauber)) return bahn(sauber, zeilen);
   if (istHotel(sauber) && !/Restaurant|Gaststätte/i.test(sauber.slice(0, 300))) return hotel(sauber, zeilen);
   return allgemein(sauber, dateiname);

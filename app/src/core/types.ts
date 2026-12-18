@@ -61,6 +61,9 @@ export interface BelegMeta {
   /** Nur Hotelrechnungen: Tage (YYYY-MM-DD), an denen laut Rechnung Frühstück enthalten war
    * (core/belegRegeln.ts). Fehlt das Feld, wurde der Beleg noch nicht darauf ausgewertet. */
   fruehstueckTage?: string[];
+  /** Rechnung für das DB Deutschlandticket (aus Dateiname/PDF-Text erkannt, siehe
+   * lib/deutschlandticket.ts). Fehlt das Feld, wurde der Beleg noch nicht darauf geprüft. */
+  deutschlandticket?: boolean;
 }
 
 /** Vorschlag aus der Belegerkennung (Regeln auf dem Gerät: core/belegRegeln.ts, oder optional

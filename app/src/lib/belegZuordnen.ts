@@ -15,6 +15,7 @@ import { loadEntry, saveEntry, saveReceipt } from '../hooks/entryStorage';
 import { markPendingReceiptLink, clearPendingReceiptLink } from './pendingReceiptLinks';
 import { fileToDataURL, photoToPdf } from './pdf';
 import { fmtEUR, toNumber } from '../core/formatters';
+import { deutschlandticketErmitteln } from './deutschlandticket';
 
 /** Gleiche Grenze wie beim PDF-Upload im DetailSheet. */
 export const MAX_PDF_BYTES = 4.5 * 1024 * 1024;
@@ -80,6 +81,11 @@ export async function belegZuTagSpeichern(
   const rid = 'r' + Date.now() + Math.random().toString(36).slice(2, 7);
   const meta: BelegMeta = { id: rid, name, mime: 'application/pdf', dataUrl, createdAt: Date.now(), date: dateKey, feld };
   if (feld === 'hotel' && werte.fruehstueckTage) meta.fruehstueckTage = werte.fruehstueckTage;
+  // Monatserster: Deutschlandticket-Rechnung gleich mit merken (Tagesprüfung).
+  if (dateKey.endsWith('-01') && pdf) {
+    const dt = await deutschlandticketErmitteln(meta);
+    if (dt !== null) meta.deutschlandticket = dt;
+  }
 
   markPendingReceiptLink(dateKey, rid);
   try {

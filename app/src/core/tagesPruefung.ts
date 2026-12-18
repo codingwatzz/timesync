@@ -9,6 +9,8 @@
 //    Reiseart ...) erst ab dem Tag selbst. Fehlende Arbeitszeit wie bisher erst ab dem Folgetag.
 //  - "Mehr als 6 h ohne Pause" wird bewusst NICHT geprüft (macht der Nutzer oft).
 //  - Mehr als 9 h Arbeit mit weniger als 30 min Pause (nicht 45 min) wird gemeldet.
+//  - Am 1. jedes Monats muss die Rechnung für das DB Deutschlandticket hängen (Nutzerregel
+//    18.12.2026, harter Hinweis, ab dem Tag selbst; unabhängig vom Tagestyp).
 //  - Weiche Hinweise (bestaetigbar: true) lassen sich je Tag mit "passt so" abhaken
 //    (TagesEintrag.geprueft) - der Tag ist dann nicht mehr gelb.
 //
@@ -18,6 +20,7 @@ import type { BelegMeta, Reiseart, TagesEintrag, Wochentyp } from './types';
 import { arbeitszeitMinuten, belegFehltFuer, istVorOrtTag, schichtUnplausibel } from './entry';
 import { BELEG_FELD_LABEL } from './constants';
 import { toNumber } from './formatters';
+import { DEUTSCHLANDTICKET } from './belegRegeln';
 
 export interface PruefFund {
   /** Stabile Kennung je Regel (für "passt so", TagesEintrag.geprueft). */
@@ -39,7 +42,7 @@ export interface PruefKontext {
   vortag?: TagesEintrag | null;
   folgetag?: TagesEintrag | null;
   /** Belege dieses Tages; undefined = (noch) nicht geladen -> Beleg-Regeln entfallen. */
-  belege?: Pick<BelegMeta, 'id' | 'name' | 'feld'>[];
+  belege?: Pick<BelegMeta, 'id' | 'name' | 'feld' | 'deutschlandticket'>[];
   /** Laut einer Hotelrechnung war an diesem Tag Frühstück enthalten. */
   fruehstueckLautHotel?: boolean;
   heute?: Date;
@@ -83,6 +86,11 @@ export function pruefeTag(k: PruefKontext): PruefFund[] {
   // --- Arbeitszeit -------------------------------------------------------------------
   if (k.typ === 'A' && vergangen && (!e || arbeitszeitMinuten(e) === 0)) {
     add('arbeitszeit-fehlt', 'Keine Arbeitszeit erfasst.');
+  }
+  // --- Deutschlandticket: jeden Monat am 1. -------------------------------------------
+  if (abHeute && k.key.endsWith('-01') && k.belege
+    && !k.belege.some((b) => b.deutschlandticket || DEUTSCHLANDTICKET.test(b.name))) {
+    add('deutschlandticket-fehlt', 'Rechnung für das DB Deutschlandticket fehlt (gehört jeden Monat an den 1.).');
   }
   if (!e) return funde;
 
@@ -216,7 +224,7 @@ export interface GeladeneDaten {
    * er als "unbekannt" und Regeln, die ihn brauchen, entfallen. */
   geladeneTage: Set<string>;
   /** Beleg-Metadaten nach ID; undefined = (noch) nicht geladen. */
-  belegMetas?: Record<string, Pick<BelegMeta, 'id' | 'name' | 'feld'>>;
+  belegMetas?: Record<string, Pick<BelegMeta, 'id' | 'name' | 'feld' | 'deutschlandticket'>>;
   fruehstueckTage: Set<string>;
   heute?: Date;
 }
@@ -231,7 +239,7 @@ function eintragOderNull(d: GeladeneDaten, key: string): TagesEintrag | null | u
 export function belegeDesTages(
   entry: TagesEintrag | undefined,
   belegMetas: GeladeneDaten['belegMetas'],
-): Pick<BelegMeta, 'id' | 'name' | 'feld'>[] | undefined {
+): Pick<BelegMeta, 'id' | 'name' | 'feld' | 'deutschlandticket'>[] | undefined {
   if (!belegMetas) return undefined;
   const ids = entry?.receiptIds ?? [];
   const list = ids.map((id) => belegMetas[id]);
@@ -244,7 +252,7 @@ export function pruefeGeladenenTag(
   key: string,
   typ: Wochentyp,
   d: GeladeneDaten,
-  ueberschreiben: { entry?: TagesEintrag; belege?: Pick<BelegMeta, 'id' | 'name' | 'feld'>[] } = {},
+  ueberschreiben: { entry?: TagesEintrag; belege?: Pick<BelegMeta, 'id' | 'name' | 'feld' | 'deutschlandticket'>[] } = {},
 ): PruefFund[] {
   const entry = ueberschreiben.entry ?? d.entries[key];
   return pruefeTag({
