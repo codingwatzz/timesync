@@ -2,5 +2,5 @@
   "pass": false,
   "crashed": true,
   "error": "Error: Login fehlgeschlagen - siehe Log für Details.\n    at attemptRun (/home/runner/work/timesync/timesync/test/e2e/runner.js:75:13)\n    at async main (/home/runner/work/timesync/timesync/test/e2e.js:27:5)",
-  "timestamp": "2026-12-19T11:31:30.217Z"
+  "timestamp": "2026-12-20T11:41:05.753Z"
 }
